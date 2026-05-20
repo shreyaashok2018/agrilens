@@ -1,0 +1,73 @@
+{
+  "region": "Vellore District",
+  "currency": "INR",
+  "unit": "per quintal (100kg)",
+  "market_prices": [
+    {
+      "crop": "Paddy",
+      "avg_price": 2359,
+      "current_price": 2625,
+      "volatility": "low"
+    },
+    {
+      "crop": "Groundnut",
+      "avg_price": 6500,
+      "current_price": 7250,
+      "volatility": "medium"
+    },
+    {
+      "crop": "Ragi",
+      "avg_price": 3100,
+      "current_price": 3475,
+      "volatility": "low"
+    },
+    {
+      "crop": "Sorghum",
+      "avg_price": 2300,
+      "current_price": 2600,
+      "volatility": "medium"
+    },
+    {
+      "crop": "Horse Gram",
+      "avg_price": 4700,
+      "current_price": 5250,
+      "volatility": "medium"
+    },
+    {
+      "crop": "Sugarcane",
+      "avg_price": 3100,
+      "current_price": 4500,
+      "volatility": "high"
+    },
+    {
+      "crop": "Wheat",
+      "avg_price": 2450,
+      "current_price": 2585,
+      "volatility": "low"
+    },
+    {
+      "crop": "Apple",
+      "avg_price": 19000,
+      "current_price": 21000,
+      "volatility": "high"
+    },
+    {
+      "crop": "Potato",
+      "avg_price": 1900,
+      "current_price": 2200,
+      "volatility": "medium"
+    },
+    {
+      "crop": "Barley",
+      "avg_price": 2150,
+      "current_price": 2300,
+      "volatility": "low"
+    },
+    {
+      "crop": "Peas",
+      "avg_price": 6500,
+      "current_price": 8500,
+      "volatility": "medium"
+    }
+  ]
+}
