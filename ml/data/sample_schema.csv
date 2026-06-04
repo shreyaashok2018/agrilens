@@ -1,0 +1,17 @@
+district,week,year,crop,rainfall_mm,temp_avg,humidity,market_price,price_change_pct,volatility,soil_type,pH,advisory_risk,pest_risk,yield_proxy
+Nashik,10,2024,rice,52.3,27.8,74.0,2100,3.5,0.08,loam,6.2,2.0,3.0,6.8
+Nashik,10,2024,wheat,52.3,27.8,74.0,1850,1.2,0.05,loam,6.2,1.5,2.0,7.2
+Nashik,10,2024,maize,52.3,27.8,74.0,1650,5.1,0.12,loam,6.2,3.5,4.0,5.9
+Nashik,10,2024,cotton,52.3,27.8,74.0,5800,8.3,0.22,clay_loam,6.2,5.0,6.0,4.5
+Nashik,10,2024,soybean,52.3,27.8,74.0,3800,2.1,0.10,loam,6.2,2.5,3.5,6.1
+Nashik,11,2024,rice,38.0,29.1,68.0,2050,-1.2,0.07,loam,6.2,2.0,3.0,6.8
+Nashik,11,2024,wheat,38.0,29.1,68.0,1900,2.7,0.04,loam,6.2,1.0,1.5,7.5
+Nashik,11,2024,maize,38.0,29.1,68.0,1700,4.0,0.09,loam,6.2,2.5,3.0,6.0
+Pune,10,2024,rice,65.0,26.5,80.0,2200,4.2,0.11,silty_clay,5.9,3.0,4.5,5.5
+Pune,10,2024,wheat,65.0,26.5,80.0,1900,1.8,0.06,silty_clay,5.9,2.0,2.5,6.9
+Pune,10,2024,sugarcane,65.0,26.5,80.0,3200,0.5,0.03,clay_loam,5.9,1.5,2.0,8.1
+Pune,10,2024,groundnut,65.0,26.5,80.0,4100,6.9,0.18,sandy_loam,5.9,4.0,5.0,4.8
+Aurangabad,8,2024,jowar,20.5,31.2,55.0,1400,2.0,0.06,sandy_loam,7.1,1.0,2.0,5.2
+Aurangabad,8,2024,bajra,20.5,31.2,55.0,1300,3.1,0.08,sandy,7.1,1.5,2.5,4.9
+Aurangabad,8,2024,cotton,20.5,31.2,55.0,5900,9.5,0.25,clay_loam,7.1,6.0,7.0,4.0
+Aurangabad,8,2024,sunflower,20.5,31.2,55.0,3500,1.5,0.07,sandy_loam,7.1,2.0,3.0,5.6

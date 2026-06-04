@@ -1,0 +1,102 @@
+[
+  {
+    "crop": "wheat",
+    "opportunity_score": 82.14,
+    "risk": "low",
+    "reasons": [
+      "Favourable yield potential boosts opportunity",
+      "Favourable market price boosts opportunity",
+      "Low pest pressure improves opportunity"
+    ],
+    "feature_contributions": {
+      "yield_proxy": 0.1823,
+      "market_price": 0.1241,
+      "pest_risk": -0.0312,
+      "rainfall_mm": 0.0987,
+      "temp_avg": 0.0765,
+      "humidity": 0.0312,
+      "price_change_pct": 0.0514,
+      "volatility": -0.0218,
+      "pH": 0.0401,
+      "advisory_risk": -0.0198,
+      "soil_type": 0.0210,
+      "week": 0.0087,
+      "year": 0.0021
+    }
+  },
+  {
+    "crop": "soybean",
+    "opportunity_score": 74.88,
+    "risk": "medium",
+    "reasons": [
+      "Favourable yield potential boosts opportunity",
+      "Favourable price trend boosts opportunity",
+      "Unfavourable temperature limits opportunity"
+    ],
+    "feature_contributions": {
+      "yield_proxy": 0.1512,
+      "price_change_pct": 0.1104,
+      "temp_avg": -0.0891,
+      "market_price": 0.0978,
+      "rainfall_mm": 0.0712,
+      "humidity": 0.0401,
+      "volatility": -0.0310,
+      "pH": 0.0322,
+      "advisory_risk": -0.0274,
+      "pest_risk": -0.0389,
+      "soil_type": 0.0198,
+      "week": 0.0054,
+      "year": 0.0012
+    }
+  },
+  {
+    "crop": "rice",
+    "opportunity_score": 61.32,
+    "risk": "medium",
+    "reasons": [
+      "Favourable rainfall levels boosts opportunity",
+      "High advisory risk reduces opportunity",
+      "Favourable market price boosts opportunity"
+    ],
+    "feature_contributions": {
+      "rainfall_mm": 0.1412,
+      "advisory_risk": -0.1201,
+      "market_price": 0.0932,
+      "humidity": 0.0812,
+      "temp_avg": 0.0601,
+      "pest_risk": -0.0812,
+      "yield_proxy": 0.0734,
+      "price_change_pct": 0.0213,
+      "volatility": -0.0198,
+      "pH": 0.0187,
+      "soil_type": 0.0143,
+      "week": 0.0031,
+      "year": 0.0009
+    }
+  },
+  {
+    "crop": "cotton",
+    "opportunity_score": 42.77,
+    "risk": "high",
+    "reasons": [
+      "High pest pressure reduces opportunity",
+      "High price volatility reduces opportunity",
+      "High advisory risk reduces opportunity"
+    ],
+    "feature_contributions": {
+      "pest_risk": -0.2101,
+      "volatility": -0.1812,
+      "advisory_risk": -0.1543,
+      "market_price": 0.1402,
+      "price_change_pct": 0.0912,
+      "yield_proxy": 0.0512,
+      "rainfall_mm": -0.0412,
+      "temp_avg": -0.0312,
+      "humidity": 0.0201,
+      "pH": 0.0143,
+      "soil_type": 0.0112,
+      "week": 0.0041,
+      "year": 0.0008
+    }
+  }
+]
