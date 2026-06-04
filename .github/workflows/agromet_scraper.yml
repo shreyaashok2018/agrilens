@@ -1,0 +1,30 @@
+name: Agromet PDF Scraper
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"   # every 6 hours
+  workflow_dispatch:          # manual trigger from GitHub UI
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install requests google-cloud-storage
+
+      - name: Authenticate to GCP
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: "projects/295316459473/locations/global/workloadIdentityPools/github-pool/providers/github-provider"
+          service_account: "agrilens-scraper@active-guild-497608-d3.iam.gserviceaccount.com"
+
+      - name: Run scraper
+        env:
+          GCS_BUCKET: agrilens-storage
+        run: python services/agromet_scraper/scraper.py
