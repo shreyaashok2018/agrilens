@@ -80,6 +80,16 @@ def run(request):
 
 if __name__ == "__main__":
     import sys
+    import os
     result = scrape()
     print(json.dumps(result, indent=2))
+
+    # Write new_pdf output for GitHub Actions — parse job reads this
+    # to decide whether to run at all
+    github_output = os.environ.get("GITHUB_OUTPUT")
+    if github_output:
+        new_pdf = "true" if result.get("status") == "uploaded" else "false"
+        with open(github_output, "a") as f:
+            f.write(f"new_pdf={new_pdf}\n")
+
     sys.exit(0 if result.get("status") in ("uploaded", "skipped_duplicate") else 1)

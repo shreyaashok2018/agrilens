@@ -72,12 +72,17 @@ def run_pipeline() -> dict:
     now       = datetime.now(timezone.utc)
     filename  = f"{now.strftime('%Y%m%d_%H%M%S')}_advisory.json"
     out_blob  = f"{PROCESSED_PREFIX}/{now.year}/{now.strftime('%m')}/{filename}"
+    latest_blob = f"{PROCESSED_PREFIX}/latest.json"
 
-    bucket.blob(out_blob).upload_from_string(
-        json.dumps(result, indent=2, ensure_ascii=False),
-        content_type="application/json",
-    )
-    log.info("Stored: gs://%s/%s", GCS_BUCKET, out_blob)
+    payload = json.dumps(result, indent=2, ensure_ascii=False)
+
+    # Timestamped archive — historical record
+    bucket.blob(out_blob).upload_from_string(payload, content_type="application/json")
+    log.info("Stored archive: gs://%s/%s", GCS_BUCKET, out_blob)
+
+    # Fixed latest path — what the backend and voicebot always read
+    bucket.blob(latest_blob).upload_from_string(payload, content_type="application/json")
+    log.info("Updated latest: gs://%s/%s", GCS_BUCKET, latest_blob)
 
     # Step 5: Update processed manifest
     manifest["processed"].append({

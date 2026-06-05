@@ -11,6 +11,8 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    outputs:
+      new_pdf: ${{ steps.run_scraper.outputs.new_pdf }}
     steps:
       - uses: actions/checkout@v4
 
@@ -28,13 +30,15 @@ jobs:
           service_account: "agrilens-scraper@active-guild-497608-d3.iam.gserviceaccount.com"
 
       - name: Run scraper
+        id: run_scraper
         env:
           GCS_BUCKET: agrilens-storage
         run: python services/agromet_scraper/main.py
 
   parse:
     runs-on: ubuntu-latest
-    needs: scrape       # runs only after scraper completes successfully
+    needs: scrape
+    if: needs.scrape.outputs.new_pdf == 'true'   # only runs when a new PDF was downloaded
     permissions:
       contents: read
       id-token: write
