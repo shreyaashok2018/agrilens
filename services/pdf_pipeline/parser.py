@@ -122,7 +122,11 @@ def parse_bulletin(text: str, max_retries: int = 3) -> dict[str, Any]:
     Sends extracted text to Gemini 1.5 Flash, returns validated structured dict.
     Retries up to max_retries times on validation failure with corrective prompt.
     """
-    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    client = genai.Client(
+        vertexai=True,
+        project=os.environ["GCP_PROJECT"],
+        location="us-central1",
+    )
 
     # Cap text to avoid exceeding context limits (~14k chars covers a full bulletin)
     prompt = PARSE_PROMPT.format(text=text[:14000])

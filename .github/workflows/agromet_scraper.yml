@@ -57,7 +57,7 @@ jobs:
       - name: Run PDF pipeline
         env:
           GCS_BUCKET: agrilens-storage
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GCP_PROJECT: active-guild-497608-d3
         run: |
           cd services/pdf_pipeline
           python main.py
