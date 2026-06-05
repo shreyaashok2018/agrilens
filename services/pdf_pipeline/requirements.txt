@@ -1,0 +1,4 @@
+PyMuPDF
+google-cloud-storage
+google-generativeai
+pydantic
