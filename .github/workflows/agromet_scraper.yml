@@ -46,7 +46,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install dependencies
-        run: pip install PyMuPDF google-cloud-storage google-generativeai pydantic
+        run: pip install PyMuPDF google-cloud-storage google-genai pydantic
 
       - name: Authenticate to GCP
         uses: google-github-actions/auth@v2

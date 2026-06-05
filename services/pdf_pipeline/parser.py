@@ -12,12 +12,11 @@ import os
 import time
 from typing import Any
 
-import google.generativeai as genai
+from google import genai
+from google.genai import types
 from pydantic import BaseModel, ValidationError
 
 log = logging.getLogger("pdf_parser")
-
-genai.configure(api_key=os.environ["GEMINI_API_KEY"])
 
 SYSTEM_PROMPT = """
 You are AgriLens, an agricultural advisory parser for Tamil Nadu farmers in Vellore district.
@@ -123,24 +122,25 @@ def parse_bulletin(text: str, max_retries: int = 3) -> dict[str, Any]:
     Sends extracted text to Gemini 1.5 Flash, returns validated structured dict.
     Retries up to max_retries times on validation failure with corrective prompt.
     """
-    model = genai.GenerativeModel(
-        model_name="gemini-1.5-flash",
-        generation_config=genai.GenerationConfig(
-            response_mime_type="application/json",
-            temperature=0.1,
-            max_output_tokens=8192,
-        ),
-        system_instruction=SYSTEM_PROMPT,
-    )
+    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 
-    # Cap text to avoid exceeding context limits (~12k chars covers a full bulletin)
+    # Cap text to avoid exceeding context limits (~14k chars covers a full bulletin)
     prompt = PARSE_PROMPT.format(text=text[:14000])
 
     last_error = None
     for attempt in range(1, max_retries + 1):
         try:
             log.info("Gemini call attempt %d/%d", attempt, max_retries)
-            response = model.generate_content(prompt)
+            response = client.models.generate_content(
+                model="gemini-2.0-flash",
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    system_instruction=SYSTEM_PROMPT,
+                    response_mime_type="application/json",
+                    temperature=0.1,
+                    max_output_tokens=8192,
+                ),
+            )
             raw = json.loads(response.text)
             validated = BulletinOutput(**raw)
 
