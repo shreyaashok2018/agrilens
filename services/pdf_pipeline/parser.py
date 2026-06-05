@@ -136,7 +136,7 @@ def parse_bulletin(text: str, max_retries: int = 3) -> dict[str, Any]:
         try:
             log.info("Gemini call attempt %d/%d", attempt, max_retries)
             response = client.models.generate_content(
-                model="gemini-2.0-flash-001",
+                model="gemini-2.5-flash",
                 contents=prompt,
                 config=types.GenerateContentConfig(
                     system_instruction=SYSTEM_PROMPT,
