@@ -1,18 +1,25 @@
 """
 AgriLens — FastAPI Backend
-Exposes /predict endpoint for crop recommendations.
-ML predictor is stubbed; replace the stub with real predictor when ready.
+
+Endpoints:
+  GET  /health
+  GET  /advisories?district=Vellore   — reads GCS processed JSON from pdf_pipeline
+  GET  /weather?district=Vellore      — stub, connect IMD API later
+  GET  /market?district=Vellore       — stub, connect Agmarknet later
+  POST /predict                        — crop risk ranking, ML stub
 """
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from google.cloud import storage
 from pydantic import BaseModel, Field
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
@@ -20,10 +27,13 @@ log = logging.getLogger("agrilens_backend")
 
 app = FastAPI(title="AgriLens API", version="1.0.0", docs_url="/docs")
 
-# ── CORS — allow Firebase frontend ────────────────────────────────────────
+GCS_BUCKET           = os.environ.get("GCS_BUCKET", "agrilens-all")
+LATEST_ADVISORY_BLOB = "processed/vellore/latest.json"
+
+# ── CORS — allow Firebase frontend + local dev ────────────────────────────
 ALLOWED_ORIGINS = os.environ.get(
     "ALLOWED_ORIGINS",
-    "http://localhost:5173,http://localhost:4173"
+    "http://localhost:5173,http://localhost:4173,http://localhost:3000"
 ).split(",")
 
 app.add_middleware(
@@ -145,6 +155,60 @@ def _stub_predict(req: PredictRequest) -> list[dict]:
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "agrilens-backend"}
+
+
+@app.get("/advisories")
+def get_advisories(district: str = Query("Vellore")):
+    """
+    Returns the latest parsed advisory JSON from GCS (written by pdf_pipeline).
+    The blob path is fixed to Vellore for now; extend when more districts are added.
+    """
+    log.info("Advisory request — district=%s", district)
+    try:
+        client = storage.Client()
+        blob   = client.bucket(GCS_BUCKET).blob(LATEST_ADVISORY_BLOB)
+        if not blob.exists():
+            raise HTTPException(status_code=404, detail="No advisory available yet. Run the pdf pipeline first.")
+        return json.loads(blob.download_as_text())
+    except HTTPException:
+        raise
+    except Exception as exc:
+        log.error("Failed to fetch advisory: %s", exc)
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+@app.get("/weather")
+def get_weather(district: str = Query("Vellore")):
+    """
+    Weather summary for the dashboard.
+    STUB — connect IMD API when ready. Replace this function body only.
+    """
+    return {
+        "district":      district,
+        "temp_c":        32,
+        "condition":     "Light Rain",
+        "humidity_pct":  74,
+        "rainfall_mm":   8,
+        "forecast_days": 3,
+        "source":        "stub — IMD API pending",
+    }
+
+
+@app.get("/market")
+def get_market(district: str = Query("Vellore")):
+    """
+    Market price highlights for the dashboard.
+    STUB — connect Agmarknet API when ready. Replace this function body only.
+    """
+    return {
+        "district": district,
+        "highlights": [
+            {"crop": "Paddy",     "price_qtl": 2450, "change_pct":  3.0},
+            {"crop": "Groundnut", "price_qtl": 5200, "change_pct": -1.2},
+            {"crop": "Banana",    "price_qtl":  980, "change_pct":  0.8},
+        ],
+        "source": "stub — Agmarknet API pending",
+    }
 
 
 @app.post("/predict", response_model=PredictResponse)

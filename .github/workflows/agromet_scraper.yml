@@ -10,7 +10,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write
     outputs:
       new_pdf: ${{ steps.run_scraper.outputs.new_pdf }}
     steps:
@@ -26,13 +25,12 @@ jobs:
       - name: Authenticate to GCP
         uses: google-github-actions/auth@v2
         with:
-          workload_identity_provider: "projects/295316459473/locations/global/workloadIdentityPools/github-pool/providers/github-provider"
-          service_account: "agrilens-scraper@active-guild-497608-d3.iam.gserviceaccount.com"
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
 
       - name: Run scraper
         id: run_scraper
         env:
-          GCS_BUCKET: agrilens-storage
+          GCS_BUCKET: agrilens-all
         run: python services/agromet_scraper/main.py
 
   parse:
@@ -41,7 +39,6 @@ jobs:
     if: needs.scrape.outputs.new_pdf == 'true'   # only runs when a new PDF was downloaded
     permissions:
       contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@v4
 
@@ -55,13 +52,13 @@ jobs:
       - name: Authenticate to GCP
         uses: google-github-actions/auth@v2
         with:
-          workload_identity_provider: "projects/295316459473/locations/global/workloadIdentityPools/github-pool/providers/github-provider"
-          service_account: "agrilens-scraper@active-guild-497608-d3.iam.gserviceaccount.com"
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
 
       - name: Run PDF pipeline
         env:
-          GCS_BUCKET: agrilens-storage
-          GCP_PROJECT: active-guild-497608-d3
+          GCS_BUCKET: agrilens-all
+          GCP_PROJECT: agrilens-498715
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           cd services/pdf_pipeline
           python main.py

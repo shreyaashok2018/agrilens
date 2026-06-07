@@ -13,7 +13,7 @@ import requests
 import functions_framework
 from google.cloud import storage
 
-GCS_BUCKET     = os.environ.get("GCS_BUCKET", "agrilens-storage")
+GCS_BUCKET     = os.environ.get("GCS_BUCKET", "agrilens-all")
 GCS_PDF_PREFIX = "agromet-pdfs/vellore"
 MANIFEST_BLOB  = "agromet-pdfs/manifest.json"
 
