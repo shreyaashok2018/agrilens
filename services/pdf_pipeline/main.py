@@ -18,7 +18,7 @@ from google.cloud import storage
 from extractor import get_latest_text
 from parser import parse_bulletin
 
-GCS_BUCKET          = os.environ.get("GCS_BUCKET", "agrilens-storage")
+GCS_BUCKET          = os.environ.get("GCS_BUCKET", "agrilens-all")
 PROCESSED_PREFIX    = "processed/vellore"
 PROCESSED_MANIFEST  = "processed/manifest.json"
 

@@ -5,11 +5,12 @@ Extracts text from the latest Vellore agromet PDF in GCS.
 import io
 import json
 import logging
+import os
 
 import fitz  # PyMuPDF
 from google.cloud import storage
 
-GCS_BUCKET     = "agrilens-storage"
+GCS_BUCKET     = os.environ.get("GCS_BUCKET", "agrilens-all")
 MANIFEST_BLOB  = "agromet-pdfs/manifest.json"
 
 log = logging.getLogger("pdf_extractor")
