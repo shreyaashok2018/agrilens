@@ -143,7 +143,7 @@ def parse_bulletin(text: str, max_retries: int = 3) -> dict[str, Any]:
                     system_instruction=SYSTEM_PROMPT,
                     response_mime_type="application/json",
                     temperature=0.1,
-                    max_output_tokens=8192,
+                    max_output_tokens=65536,  # was 8192 — too low, caused truncated JSON
                 ),
             )
             raw = json.loads(response.text)

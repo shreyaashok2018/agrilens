@@ -36,7 +36,7 @@ jobs:
   parse:
     runs-on: ubuntu-latest
     needs: scrape
-    if: needs.scrape.outputs.new_pdf == 'true'   # only runs when a new PDF was downloaded
+    if: always()   # always run — main.py decides whether to re-parse based on latest.json quality
     permissions:
       contents: read
     steps:

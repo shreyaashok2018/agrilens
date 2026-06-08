@@ -1,9 +1,15 @@
 """
 AgriLens — Agromet PDF Scraper
-Deployed as a Google Cloud Function (Gen 2), triggered by Cloud Scheduler.
+Source: IMD Agromet Portal (imdagrimet.gov.in)
+Direct endpoint returns the current bulletin PDF for the district.
+
+Run locally:    python main.py
+GitHub Actions: triggered on schedule + manual dispatch
+Cloud Function: POST /run  (see fastapi_runner.py)
 """
 
 import os
+import sys
 import json
 import hashlib
 import logging
@@ -24,44 +30,44 @@ BULLETIN_URL = (
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (compatible; AgriLens-Scraper/1.0; +https://agrilens.org)",
-    "Referer": "https://mausam.imd.gov.in/",
+    "Referer":    "https://mausam.imd.gov.in/",
 }
 
-logging.basicConfig(level=logging.INFO)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(levelname)s  %(message)s")
 log = logging.getLogger("agromet_scraper")
 
 
-def scrape():
+def scrape() -> dict:
     resp = requests.get(BULLETIN_URL, headers=HEADERS, timeout=45)
     resp.raise_for_status()
     if "pdf" not in resp.headers.get("Content-Type", "").lower():
         raise ValueError(f"Unexpected content type: {resp.headers.get('Content-Type')}")
 
     pdf_bytes = resp.content
-    sha = hashlib.sha256(pdf_bytes).hexdigest()
+    sha       = hashlib.sha256(pdf_bytes).hexdigest()
 
-    client   = storage.Client()
-    bucket   = client.bucket(GCS_BUCKET)
-
-    # Load manifest
+    client        = storage.Client()
+    bucket        = client.bucket(GCS_BUCKET)
     manifest_blob = bucket.blob(MANIFEST_BLOB)
-    manifest = json.loads(manifest_blob.download_as_text()) if manifest_blob.exists() else {"downloaded": []}
-    known = {e["sha256"] for e in manifest["downloaded"]}
+    manifest      = json.loads(manifest_blob.download_as_text()) if manifest_blob.exists() else {"downloaded": []}
+    known         = {e["sha256"] for e in manifest["downloaded"]}
 
     if sha in known:
         log.info("PDF unchanged — skipping")
         return {"status": "skipped_duplicate", "sha256": sha}
 
-    # Upload new bulletin
     now       = datetime.now(timezone.utc)
     filename  = f"Vellore_{now.strftime('%Y%m%d_%H%M%S')}_English.pdf"
     blob_name = f"{GCS_PDF_PREFIX}/{now.year}/{now.strftime('%m')}/{filename}"
+
     bucket.blob(blob_name).upload_from_string(pdf_bytes, content_type="application/pdf")
     log.info("Uploaded: gs://%s/%s", GCS_BUCKET, blob_name)
 
     manifest["downloaded"].append({
-        "blob": blob_name, "sha256": sha,
-        "fetched_at": now.isoformat(), "source_url": BULLETIN_URL,
+        "blob":       blob_name,
+        "sha256":     sha,
+        "fetched_at": now.isoformat(),
+        "source_url": BULLETIN_URL,
     })
     manifest_blob.upload_from_string(json.dumps(manifest, indent=2), content_type="application/json")
 
@@ -73,19 +79,15 @@ def run(request):
     try:
         result = scrape()
         return json.dumps(result), 200, {"Content-Type": "application/json"}
-    except Exception as e:
+    except Exception as exc:
         log.exception("Scraper failed")
-        return json.dumps({"status": "error", "error": str(e)}), 500, {"Content-Type": "application/json"}
+        return json.dumps({"status": "error", "error": str(exc)}), 500, {"Content-Type": "application/json"}
 
 
 if __name__ == "__main__":
-    import sys
-    import os
     result = scrape()
     print(json.dumps(result, indent=2))
 
-    # Write new_pdf output for GitHub Actions — parse job reads this
-    # to decide whether to run at all
     github_output = os.environ.get("GITHUB_OUTPUT")
     if github_output:
         new_pdf = "true" if result.get("status") == "uploaded" else "false"
