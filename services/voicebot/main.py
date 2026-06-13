@@ -15,9 +15,11 @@ Pass farmer_id with every request to enable personalised, memory-aware responses
 """
 
 import logging
+import os
 import uuid
 
 from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from pydantic import BaseModel
 
@@ -34,6 +36,20 @@ logging.basicConfig(
 log = logging.getLogger("voicebot.main")
 
 app = FastAPI(title="AgriLens Voicebot", docs_url="/docs")
+
+ALLOWED_ORIGINS = os.environ.get(
+    "ALLOWED_ORIGINS",
+    "http://localhost:5173,http://localhost:4173,http://localhost:3000"
+).split(",")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["X-Session-ID"],
+)
 
 
 # ── Voice endpoint (production) ───────────────────────────────────────────────
@@ -128,6 +144,22 @@ def text(req: TextRequest, background_tasks: BackgroundTasks):
         )
 
     return TextResponse(response=response, session_id=session_id)
+
+
+# ── TTS endpoint — speak any Tamil text ──────────────────────────────────────
+
+class TTSRequest(BaseModel):
+    text: str
+
+@app.post("/tts")
+def tts(req: TTSRequest):
+    """Converts Tamil text to MP3 audio. Called by frontend after /text responses."""
+    if not req.text.strip():
+        raise HTTPException(status_code=400, detail="Empty text")
+    audio = synthesize_speech(req.text)
+    if not audio:
+        raise HTTPException(status_code=500, detail="TTS failed — check Cloud TTS API is enabled")
+    return Response(content=audio, media_type="audio/mpeg")
 
 
 # ── Profile endpoint ──────────────────────────────────────────────────────────

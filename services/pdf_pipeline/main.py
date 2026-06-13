@@ -47,31 +47,42 @@ def save_processed_manifest(bucket: storage.Bucket, manifest: dict) -> None:
     )
 
 
-def latest_json_needs_reparse(bucket: storage.Bucket) -> bool:
+def should_skip(bucket: storage.Bucket, blob_name: str) -> bool:
     """
-    Returns True if latest.json either doesn't exist, has a parse_error,
-    or has empty advisories — meaning we should re-parse even if the PDF is unchanged.
+    Returns True only if latest.json was produced from THIS exact PDF and is good.
+    Any other situation → parse.
+
+    This prevents calling Gemini when:
+      - Same PDF, previous parse was successful
+    And ensures parsing when:
+      - New PDF (even if latest.json looks fine from an older run)
+      - Same PDF but previous parse failed or returned empty
     """
     blob = bucket.blob(LATEST_BLOB)
     if not blob.exists():
-        log.info("No latest.json found — will parse")
-        return True
-    try:
-        data = json.loads(blob.download_as_text())
-        if data.get("parse_error"):
-            log.warning("latest.json has parse_error: %s — will re-parse", data["parse_error"])
-            return True
-        crop_count      = len(data.get("crop_advisories", []))
-        livestock_count = len(data.get("livestock_advisories", []))
-        if crop_count == 0 and livestock_count == 0:
-            log.warning("latest.json has empty advisories — will re-parse")
-            return True
-        log.info("latest.json is good (%d crop, %d livestock advisories) — no re-parse needed",
-                 crop_count, livestock_count)
         return False
-    except Exception as e:
-        log.warning("Could not read latest.json (%s) — will re-parse", e)
+    try:
+        data        = json.loads(blob.download_as_text())
+        source_pdf  = data.get("source_pdf", "")
+        # Check this PDF is the source of latest.json
+        if blob_name not in source_pdf:
+            log.info("New PDF — latest.json is from a different bulletin → will parse")
+            return False
+        # Check quality
+        if data.get("parse_error"):
+            log.warning("latest.json has parse_error → will re-parse")
+            return False
+        crops      = len(data.get("crop_advisories", []))
+        livestock  = len(data.get("livestock_advisories", []))
+        if crops == 0 and livestock == 0:
+            log.warning("latest.json has empty advisories → will re-parse")
+            return False
+        log.info("latest.json is current and good (%d crop, %d livestock) — skipping Gemini call",
+                 crops, livestock)
         return True
+    except Exception as e:
+        log.warning("Could not read latest.json (%s) → will parse", e)
+        return False
 
 
 def run_pipeline() -> dict:
@@ -83,21 +94,12 @@ def run_pipeline() -> dict:
         log.error("No PDF available — run scraper first")
         return {"status": "no_pdf"}
 
-    client   = storage.Client()
-    bucket   = client.bucket(GCS_BUCKET)
-    manifest = load_processed_manifest(bucket)
-    processed_blobs = {e["source_pdf"] for e in manifest["processed"]}
+    client = storage.Client()
+    bucket = client.bucket(GCS_BUCKET)
 
-    # Step 2: Decide whether to parse
-    already_processed = blob_name in processed_blobs
-    needs_reparse     = latest_json_needs_reparse(bucket)
-
-    if already_processed and not needs_reparse:
-        log.info("Already processed and latest.json is good — skipping")
-        return {"status": "skipped_duplicate", "source_pdf": blob_name}
-
-    if already_processed and needs_reparse:
-        log.info("PDF is a duplicate but latest.json needs re-parse — proceeding")
+    # Step 2: Skip if latest.json already covers this exact PDF and is good
+    if should_skip(bucket, blob_name):
+        return {"status": "skipped", "source_pdf": blob_name}
 
     # Step 3: Parse with Gemini
     log.info("Parsing bulletin with Gemini...")
@@ -118,23 +120,23 @@ def run_pipeline() -> dict:
     bucket.blob(LATEST_BLOB).upload_from_string(payload, content_type="application/json")
     log.info("Updated latest: gs://%s/%s", GCS_BUCKET, LATEST_BLOB)
 
-    # Step 5: Update manifest (only if not already there)
-    if not already_processed:
-        manifest["processed"].append({
-            "source_pdf":      blob_name,
-            "output_blob":     out_blob,
-            "processed_at":    result["processed_at"],
-            "crop_count":      len(result.get("crop_advisories", [])),
-            "livestock_count": len(result.get("livestock_advisories", [])),
-            "parse_error":     result.get("parse_error"),
-        })
-        save_processed_manifest(bucket, manifest)
+    # Step 5: Record in manifest
+    manifest = load_processed_manifest(bucket)
+    manifest["processed"].append({
+        "source_pdf":      blob_name,
+        "output_blob":     out_blob,
+        "processed_at":    result["processed_at"],
+        "crop_count":      len(result.get("crop_advisories", [])),
+        "livestock_count": len(result.get("livestock_advisories", [])),
+        "parse_error":     result.get("parse_error"),
+    })
+    save_processed_manifest(bucket, manifest)
 
     crop_count      = len(result.get("crop_advisories", []))
     livestock_count = len(result.get("livestock_advisories", []))
     had_error       = bool(result.get("parse_error"))
 
-    log.info("Done — %d crop advisories, %d livestock advisories, parse_error=%s",
+    log.info("Done — %d crop, %d livestock advisories, parse_error=%s",
              crop_count, livestock_count, had_error)
 
     return {
@@ -143,7 +145,6 @@ def run_pipeline() -> dict:
         "crop_count":      crop_count,
         "livestock_count": livestock_count,
         "parse_error":     result.get("parse_error"),
-        "re_parsed":       already_processed,
     }
 
 

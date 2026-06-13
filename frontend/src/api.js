@@ -48,3 +48,15 @@ export const predict = (payload) => post(`${API}/predict`, payload);
  */
 export const textQuery = (query, sessionId = "", farmerId = "") =>
   post(`${VOICEBOT}/text`, { query, session_id: sessionId, farmer_id: farmerId });
+
+/** Speak Tamil text — returns MP3 blob URL ready to play */
+export async function speakText(text) {
+  const res = await fetch(`${VOICEBOT}/tts`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
+  if (!res.ok) throw new Error(`TTS ${res.status}`);
+  const bytes = await res.arrayBuffer();
+  return URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" }));
+}
