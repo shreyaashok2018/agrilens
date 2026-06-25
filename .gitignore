@@ -29,16 +29,24 @@ node_modules/
 frontend/dist/
 frontend/.vite/
 
-# ML model artifacts (large binary files)
+# ML model artifacts (large binary files — stored in GCS, not Git)
+# Commit training_results_vN.json but not the .joblib model files
 *.joblib
 *.pkl
 *.h5
 *.onnx
+ml/artifacts/models/
+ml/data/climate_historical_vellore.csv
 
-# gcloud SDK (accidentally ended up in repo)
+# New config-driven pipeline: keep config snapshots + metrics JSON per run,
+# but not the binary models inside each run folder (same Git/GCS split as v0/v1)
+ml/runs/*/models/
+
+# gcloud SDK (accidentally ended up in repo — the old "exec -1/" pattern
+# below never matched because the real folder name has a trailing space)
 google-cloud-sdk/
 **/google-cloud-sdk/
-exec -1/
+services/agromet_scraper/exec -1 /
 
 # macOS
 .DS_Store
