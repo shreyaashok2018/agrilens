@@ -1,0 +1,4 @@
+{
+  "status": "NOT YET TRAINED — placeholder",
+  "note": "Previous content here was test-run output from fake sklearn/joblib stubs used to verify pipeline wiring in a sandboxed dev session (no network access for real sklearn). It contained R2=0.0, RMSE=-0.0 for every crop — not real numbers. It has been cleared rather than left in place to avoid being mistaken for a real result. Run `python train_v1.py` for real-2 metrics once dependencies are installed."
+}

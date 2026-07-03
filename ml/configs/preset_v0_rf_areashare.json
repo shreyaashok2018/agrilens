@@ -1,0 +1,25 @@
+{
+  "_preset_note": "Reproduces the old train_v0.py exactly: RandomForest, area_share_pct label, presow + full-season climate features together (not presow_only). To run this: copy this file's contents into ml/config.json, then `python run_experiment.py` (or run it directly: `python run_experiment.py configs/preset_v0_rf_areashare.json`).",
+
+  "name": "v0_rf_areashare",
+  "description": "RandomForest(n_estimators=200, max_depth=4, min_samples_leaf=3), area_share_pct label, presow (trailing 12mo) + full-season climate features. Reproduces the old train_v0.py. Known result: severe overfitting on 28 rows, negative CV R2 for 6/8 crops.",
+
+  "data": {
+    "label": "area_share",
+    "use_climate": true,
+    "use_market": false,
+    "presow_only": false
+  },
+
+  "model": {
+    "type": "random_forest",
+    "n_estimators": 200,
+    "max_depth": 4,
+    "min_samples_leaf": 3,
+    "max_features": "sqrt",
+    "random_state": 42
+  },
+
+  "target_template": "{crop}_share_pct",
+  "label_unit": "pct_points"
+}

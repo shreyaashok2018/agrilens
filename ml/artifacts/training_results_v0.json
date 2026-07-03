@@ -1,0 +1,180 @@
+{
+  "label": "area_share_pct (each crop's % of total cultivated area per year)",
+  "features": [
+    "Year",
+    "kharif_temp",
+    "kharif_precip",
+    "kharif_humidity",
+    "rabi_temp",
+    "rabi_precip",
+    "rabi_humidity",
+    "annual_temp",
+    "annual_precip",
+    "annual_humidity"
+  ],
+  "climate_data": "NASA POWER 1990-2017",
+  "crops_trained": 8,
+  "results": [
+    {
+      "crop": "rice",
+      "n_rows": 28,
+      "cv_rmse_ppt": 7.019,
+      "cv_mae_ppt": 5.911,
+      "cv_r2": -0.422,
+      "label_mean_pct": 39.41,
+      "feature_importance": {
+        "Year": 0.3109,
+        "kharif_temp": 0.0772,
+        "kharif_precip": 0.1696,
+        "kharif_humidity": 0.0658,
+        "rabi_temp": 0.0656,
+        "rabi_precip": 0.0443,
+        "rabi_humidity": 0.0427,
+        "annual_temp": 0.053,
+        "annual_precip": 0.1045,
+        "annual_humidity": 0.0664
+      }
+    },
+    {
+      "crop": "sorghum",
+      "n_rows": 28,
+      "cv_rmse_ppt": 1.038,
+      "cv_mae_ppt": 0.802,
+      "cv_r2": -2.402,
+      "label_mean_pct": 3.18,
+      "feature_importance": {
+        "Year": 0.3974,
+        "kharif_temp": 0.0527,
+        "kharif_precip": 0.0749,
+        "kharif_humidity": 0.0192,
+        "rabi_temp": 0.1274,
+        "rabi_precip": 0.1013,
+        "rabi_humidity": 0.0815,
+        "annual_temp": 0.0398,
+        "annual_precip": 0.0454,
+        "annual_humidity": 0.0605
+      }
+    },
+    {
+      "crop": "pearl_millet",
+      "n_rows": 28,
+      "cv_rmse_ppt": 0.907,
+      "cv_mae_ppt": 0.771,
+      "cv_r2": -0.443,
+      "label_mean_pct": 2.68,
+      "feature_importance": {
+        "Year": 0.3197,
+        "kharif_temp": 0.0416,
+        "kharif_precip": 0.0859,
+        "kharif_humidity": 0.0394,
+        "rabi_temp": 0.1511,
+        "rabi_precip": 0.0321,
+        "rabi_humidity": 0.1072,
+        "annual_temp": 0.0543,
+        "annual_precip": 0.0724,
+        "annual_humidity": 0.0962
+      }
+    },
+    {
+      "crop": "maize",
+      "n_rows": 28,
+      "cv_rmse_ppt": 0.56,
+      "cv_mae_ppt": 0.485,
+      "cv_r2": -2.377,
+      "label_mean_pct": 0.54,
+      "feature_importance": {
+        "Year": 0.4628,
+        "kharif_temp": 0.0519,
+        "kharif_precip": 0.0736,
+        "kharif_humidity": 0.0248,
+        "rabi_temp": 0.0583,
+        "rabi_precip": 0.0674,
+        "rabi_humidity": 0.0354,
+        "annual_temp": 0.0952,
+        "annual_precip": 0.0875,
+        "annual_humidity": 0.043
+      }
+    },
+    {
+      "crop": "finger_millet",
+      "n_rows": 28,
+      "cv_rmse_ppt": 0.904,
+      "cv_mae_ppt": 0.744,
+      "cv_r2": 0.109,
+      "label_mean_pct": 3.0,
+      "feature_importance": {
+        "Year": 0.1324,
+        "kharif_temp": 0.0839,
+        "kharif_precip": 0.1502,
+        "kharif_humidity": 0.0813,
+        "rabi_temp": 0.0963,
+        "rabi_precip": 0.0409,
+        "rabi_humidity": 0.1092,
+        "annual_temp": 0.0547,
+        "annual_precip": 0.1094,
+        "annual_humidity": 0.1416
+      }
+    },
+    {
+      "crop": "groundnut",
+      "n_rows": 28,
+      "cv_rmse_ppt": 6.461,
+      "cv_mae_ppt": 5.473,
+      "cv_r2": -0.384,
+      "label_mean_pct": 38.22,
+      "feature_importance": {
+        "Year": 0.3633,
+        "kharif_temp": 0.0654,
+        "kharif_precip": 0.1076,
+        "kharif_humidity": 0.0302,
+        "rabi_temp": 0.0941,
+        "rabi_precip": 0.096,
+        "rabi_humidity": 0.0712,
+        "annual_temp": 0.0571,
+        "annual_precip": 0.0532,
+        "annual_humidity": 0.0618
+      }
+    },
+    {
+      "crop": "sugarcane",
+      "n_rows": 28,
+      "cv_rmse_ppt": 2.763,
+      "cv_mae_ppt": 2.273,
+      "cv_r2": 0.09,
+      "label_mean_pct": 11.02,
+      "feature_importance": {
+        "Year": 0.1381,
+        "kharif_temp": 0.0689,
+        "kharif_precip": 0.0754,
+        "kharif_humidity": 0.0504,
+        "rabi_temp": 0.0757,
+        "rabi_precip": 0.1494,
+        "rabi_humidity": 0.262,
+        "annual_temp": 0.0553,
+        "annual_precip": 0.0813,
+        "annual_humidity": 0.0434
+      }
+    },
+    {
+      "crop": "cotton",
+      "n_rows": 28,
+      "cv_rmse_ppt": 0.774,
+      "cv_mae_ppt": 0.579,
+      "cv_r2": -0.534,
+      "label_mean_pct": 1.95,
+      "feature_importance": {
+        "Year": 0.2162,
+        "kharif_temp": 0.084,
+        "kharif_precip": 0.1033,
+        "kharif_humidity": 0.0531,
+        "rabi_temp": 0.1101,
+        "rabi_precip": 0.0594,
+        "rabi_humidity": 0.1084,
+        "annual_temp": 0.092,
+        "annual_precip": 0.0813,
+        "annual_humidity": 0.092
+      }
+    }
+  ],
+  "note": "~27 training rows — CV R² is indicative. Add more years of data to improve."
+}

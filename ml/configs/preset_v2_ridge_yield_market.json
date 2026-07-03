@@ -1,0 +1,21 @@
+{
+  "_preset_note": "Same as preset_v1_ridge_yield, plus pre-sowing market price features merged in. Exploratory: market data only starts 2003 vs climate/yield from 1990, so this drops to far fewer usable rows per crop than v1. Treat results as exploratory, not a v1 replacement -- see VERSIONS.md.",
+
+  "name": "v2_ridge_yield_market",
+  "description": "Ridge(alpha=1.0) + StandardScaler, yield (kg/ha) label, presow climate (trailing 12mo) + presow market price features (mean/last/trend/volatility per crop). Fewer usable rows than v1 due to market data starting in 2003.",
+
+  "data": {
+    "label": "yield",
+    "use_climate": true,
+    "use_market": true,
+    "presow_only": true
+  },
+
+  "model": {
+    "type": "ridge",
+    "alpha": 1.0
+  },
+
+  "target_template": "{crop}_yield_kgha",
+  "label_unit": "kg/ha"
+}

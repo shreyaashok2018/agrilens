@@ -1,0 +1,21 @@
+{
+  "_preset_note": "Reproduces the old train_v1.py exactly: Ridge regression, yield (kg/ha) label, presow-only climate features (trailing 12 months ending May/Sep). This is also the current default in ml/config.json. To run this directly: `python run_experiment.py configs/preset_v1_ridge_yield.json`.",
+
+  "name": "v1_ridge_yield",
+  "description": "Ridge(alpha=1.0) + StandardScaler, yield (kg/ha) label, presow-only climate features (trailing 12mo ending May/Sep). Reproduces the old train_v1.py.",
+
+  "data": {
+    "label": "yield",
+    "use_climate": true,
+    "use_market": false,
+    "presow_only": true
+  },
+
+  "model": {
+    "type": "ridge",
+    "alpha": 1.0
+  },
+
+  "target_template": "{crop}_yield_kgha",
+  "label_unit": "kg/ha"
+}

@@ -1,0 +1,23 @@
+{
+  "_preset_note": "EXPERIMENTAL ablation, not a recommended default. Same as preset_v2 but replaces the 4-stats-per-window market summary with raw individual weekly prices over a SHORT (13-week / ~3-month) pre-sowing window instead of the full trailing year. Tests the 'shorter window + raw weekly detail' idea directly, without disturbing the default pipeline. Expect this to overfit badly -- 13 weeks x 8 crops x 2 seasons = 208 extra columns on top of 7 climate columns, against ~10-15 usable rows once merged with market data. That's the whole point of trying it: to see the overfitting happen, not to get a usable model from it.",
+
+  "name": "v3_ridge_market_weekly_short",
+  "description": "Ridge(alpha=1.0), yield (kg/ha) label, presow climate (trailing 12mo, presow-only) + RAW weekly market prices over a 13-week (~3 month) pre-sowing window per crop (no aggregation -- one feature per week). Ablation only.",
+
+  "data": {
+    "label": "yield",
+    "use_climate": true,
+    "use_market": true,
+    "presow_only": true,
+    "market_mode": "weekly_short",
+    "market_weekly_window": 13
+  },
+
+  "model": {
+    "type": "ridge",
+    "alpha": 1.0
+  },
+
+  "target_template": "{crop}_yield_kgha",
+  "label_unit": "kg/ha"
+}

@@ -1,0 +1,238 @@
+{
+  "run_id": "20260627_110526_v1_svr_yield",
+  "timestamp": "2026-06-27T11:05:26.608467",
+  "config": {
+    "_HOW_TO_RUN": [
+      "1. Edit the fields below (name/description/data/model/target_template) to set up whatever you want to try next.",
+      "2. From the ml/ folder, run:  python3 run_experiment.py",
+      "   (with no argument it reads THIS file, ml/config.json, exactly as it currently is)",
+      "3. It prints CV R2 / RMSE / MAE per crop to the terminal as it trains.",
+      "4. It saves a timestamped COPY of this exact file to two places: configs/<name>_<timestamp>.json (flat history of every config you've ever tried) and runs/<timestamp>_<name>/config_used.json (sits next to that run's own models + training_results.json).",
+      "5. It appends one row PER CROP to results_log.csv -- the master append-only history (every setting used + every metric, forever).",
+      "6. To re-run an OLD config later without retyping it: python3 run_experiment.py configs/<name>_<timestamp>.json",
+      "7. There is no auto-generated report. When you want a clean, presentation-ready writeup of everything in results_log.csv so far, run by hand: python3 generate_report.py  (it sends the CSV to Gemini and saves reports/report_<timestamp>.md)."
+    ],
+    "_PRESETS": "ml/configs/preset_*.json are ready-made configs you can copy in here wholesale: preset_v0_rf_areashare.json (old train_v0.py), preset_v1_ridge_yield.json (old train_v1.py -- same as the defaults below), preset_v2_ridge_yield_market.json (v1 + market price features). train_v0.py/train_v1.py themselves are retired -- see VERSIONS.md.",
+    "_FIELD_REFERENCE": {
+      "name": "Short slug, used in filenames (run folder name, archived config name). No spaces -- use underscores.",
+      "description": "Free text. Shows up in results_log.csv and in the Gemini report. Explain what this run is testing and why.",
+      "data.label": "'yield' (default) -> target is {crop}_yield_kgha (kg per hectare). 'area_share' -> target is {crop}_share_pct (% of total cultivated area that year).",
+      "data.use_climate": "true/false. If false, the only feature is Year (sanity-check baseline).",
+      "data.presow_only": "true -> features are ONLY the trailing-12-month pre-sowing windows (presow_kharif_*, presow_rabi_*) -- the actionable, 'known before you plant' feature set. false -> also includes full-season kharif_/rabi_/annual_ columns (hindsight/ablation comparison only, NOT actionable at sowing time).",
+      "data.use_market": "true/false. If true, merges in pre-sowing market price features per crop (mean/last/trend/volatility, from vellore_weekly_market.csv). Market data starts 2003 vs climate/yield from 1990, so this reduces usable rows -- see VERSIONS.md.",
+      "model.type": "'linear' | 'ridge' | 'lasso' | 'elasticnet' | 'svr' | 'knn' | 'random_forest' | 'gradient_boosting'. linear/ridge/lasso/elasticnet/svr/knn are auto-wrapped in a StandardScaler pipeline (they need scaled features); random_forest/gradient_boosting are not (tree splits don't care about scale).",
+      "model (linear)": "{ \"type\": \"linear\" }  -- plain OLS, no regularisation, no extra params. The baseline-of-baselines.",
+      "model (ridge)": "{ \"type\": \"ridge\", \"alpha\": <float> }  -- alpha is L2 regularisation strength (higher = more regularised). Default used so far: 1.0.",
+      "model (lasso)": "{ \"type\": \"lasso\", \"alpha\": <float> }  -- L1 regularisation; can zero out useless features entirely (handy with few rows + many market columns).",
+      "model (elasticnet)": "{ \"type\": \"elasticnet\", \"alpha\": <float>, \"l1_ratio\": <float 0-1> }  -- blend of L1 (lasso) and L2 (ridge); l1_ratio=1 is pure lasso, 0 is pure ridge.",
+      "model (svr)": "{ \"type\": \"svr\", \"kernel\": \"linear\"|\"rbf\"|\"poly\", \"C\": <float>, \"epsilon\": <float> }  -- support vector regression. PRUNED DEFAULTS if you omit a key: kernel=linear (not rbf -- rbf's extra flexibility is the main overfit risk at ~28 rows), C=0.5, epsilon=0.1. Set kernel:'rbf' explicitly if you want to test that flexibility anyway.",
+      "model (knn)": "{ \"type\": \"knn\", \"n_neighbors\": <int> }  -- predicts the average of the k nearest training years. Default n_neighbors=5. Simple, no real assumptions, exploratory at this row count.",
+      "model (random_forest)": "{ \"type\": \"random_forest\", \"n_estimators\": <int>, \"max_depth\": <int>, \"min_samples_leaf\": <int>, \"max_features\": \"sqrt\"|\"log2\"|<float>, \"random_state\": <int> }  -- any RandomForestRegressor(**kwargs) parameter works, passed through directly. PRUNED DEFAULTS if you omit a key: n_estimators=200, max_depth=4, min_samples_leaf=3, max_features='sqrt' -- sklearn's own default (max_depth=None) grows trees until every leaf is pure, which is memorization at ~28 rows.",
+      "model (gradient_boosting)": "{ \"type\": \"gradient_boosting\", \"n_estimators\": <int>, \"max_depth\": <int>, \"learning_rate\": <float>, \"random_state\": <int> }  -- any GradientBoostingRegressor(**kwargs) parameter, passed through directly. PRUNED DEFAULTS if you omit a key: n_estimators=100, max_depth=3, learning_rate=0.05, subsample=0.8. Boosted trees still tend to overfit fast on ~28 rows even pruned -- watch cv_r2_std.",
+      "_pruning_note": "random_forest, gradient_boosting, and svr all have conservative fallback hyperparameters baked into trainer.py (_CONSERVATIVE_DEFAULTS) used for any key you don't explicitly set here -- so '{\"type\": \"random_forest\"}' alone is already pruned, not sklearn's wide-open defaults. Set any key explicitly in this config to override that default, including loosening it on purpose.",
+      "target_template": "Format string with {crop} placeholder, must match data.label: '{crop}_yield_kgha' for label='yield', '{crop}_share_pct' for label='area_share'.",
+      "label_unit": "Optional. Free text shown in results_log.csv (e.g. 'kg/ha', 'pct_points'). Defaults automatically based on data.label if omitted."
+    },
+    "name": "v1_svr_yield",
+    "description": "Support Vector Regression, yield (kg/ha) label, presow-only climate features (trailing 12 months ending May/Sep). Current default/baseline.",
+    "data": {
+      "label": "yield",
+      "use_climate": true,
+      "use_market": false,
+      "presow_only": true
+    },
+    "model": {
+      "type": "svr",
+      "alpha": 1.0,
+      "l1_ratio": 0.5
+    },
+    "target_template": "{crop}_yield_kgha",
+    "label_unit": "kg/ha"
+  },
+  "dataset_meta": {
+    "label": "yield",
+    "has_climate": true,
+    "use_market": false,
+    "n_rows_total": 28,
+    "year_min": 1990,
+    "year_max": 2017
+  },
+  "results": [
+    {
+      "crop": "rice",
+      "target_col": "rice_yield_kgha",
+      "n_rows": 28,
+      "n_features": 7,
+      "feature_cols": [
+        "Year",
+        "presow_kharif_temp",
+        "presow_kharif_precip",
+        "presow_kharif_humidity",
+        "presow_rabi_temp",
+        "presow_rabi_precip",
+        "presow_rabi_humidity"
+      ],
+      "cv_rmse": 620.6,
+      "cv_mae": 507.6,
+      "cv_r2": -0.585,
+      "cv_r2_std": 0.494,
+      "label_mean": 3358.0,
+      "label_std": 638.3,
+      "model_file": "rice_svr_20260627_110526_v1_svr_yield.joblib"
+    },
+    {
+      "crop": "sorghum",
+      "target_col": "sorghum_yield_kgha",
+      "n_rows": 28,
+      "n_features": 7,
+      "feature_cols": [
+        "Year",
+        "presow_kharif_temp",
+        "presow_kharif_precip",
+        "presow_kharif_humidity",
+        "presow_rabi_temp",
+        "presow_rabi_precip",
+        "presow_rabi_humidity"
+      ],
+      "cv_rmse": 336.7,
+      "cv_mae": 260.1,
+      "cv_r2": -0.297,
+      "cv_r2_std": 0.197,
+      "label_mean": 1203.5,
+      "label_std": 388.0,
+      "model_file": "sorghum_svr_20260627_110526_v1_svr_yield.joblib"
+    },
+    {
+      "crop": "pearl_millet",
+      "target_col": "pearl_millet_yield_kgha",
+      "n_rows": 28,
+      "n_features": 7,
+      "feature_cols": [
+        "Year",
+        "presow_kharif_temp",
+        "presow_kharif_precip",
+        "presow_kharif_humidity",
+        "presow_rabi_temp",
+        "presow_rabi_precip",
+        "presow_rabi_humidity"
+      ],
+      "cv_rmse": 714.6,
+      "cv_mae": 516.5,
+      "cv_r2": -0.526,
+      "cv_r2_std": 0.543,
+      "label_mean": 1384.4,
+      "label_std": 767.9,
+      "model_file": "pearl_millet_svr_20260627_110526_v1_svr_yield.joblib"
+    },
+    {
+      "crop": "maize",
+      "target_col": "maize_yield_kgha",
+      "n_rows": 28,
+      "n_features": 7,
+      "feature_cols": [
+        "Year",
+        "presow_kharif_temp",
+        "presow_kharif_precip",
+        "presow_kharif_humidity",
+        "presow_rabi_temp",
+        "presow_rabi_precip",
+        "presow_rabi_humidity"
+      ],
+      "cv_rmse": 2461.6,
+      "cv_mae": 1766.2,
+      "cv_r2": -1.436,
+      "cv_r2_std": 2.322,
+      "label_mean": 3200.6,
+      "label_std": 2274.8,
+      "model_file": "maize_svr_20260627_110526_v1_svr_yield.joblib"
+    },
+    {
+      "crop": "finger_millet",
+      "target_col": "finger_millet_yield_kgha",
+      "n_rows": 28,
+      "n_features": 7,
+      "feature_cols": [
+        "Year",
+        "presow_kharif_temp",
+        "presow_kharif_precip",
+        "presow_kharif_humidity",
+        "presow_rabi_temp",
+        "presow_rabi_precip",
+        "presow_rabi_humidity"
+      ],
+      "cv_rmse": 620.7,
+      "cv_mae": 527.2,
+      "cv_r2": -1.059,
+      "cv_r2_std": 1.799,
+      "label_mean": 2425.0,
+      "label_std": 626.0,
+      "model_file": "finger_millet_svr_20260627_110526_v1_svr_yield.joblib"
+    },
+    {
+      "crop": "groundnut",
+      "target_col": "groundnut_yield_kgha",
+      "n_rows": 28,
+      "n_features": 7,
+      "feature_cols": [
+        "Year",
+        "presow_kharif_temp",
+        "presow_kharif_precip",
+        "presow_kharif_humidity",
+        "presow_rabi_temp",
+        "presow_rabi_precip",
+        "presow_rabi_humidity"
+      ],
+      "cv_rmse": 455.0,
+      "cv_mae": 370.6,
+      "cv_r2": -0.32,
+      "cv_r2_std": 0.641,
+      "label_mean": 1763.5,
+      "label_std": 470.9,
+      "model_file": "groundnut_svr_20260627_110526_v1_svr_yield.joblib"
+    },
+    {
+      "crop": "sugarcane",
+      "target_col": "sugarcane_yield_kgha",
+      "n_rows": 28,
+      "n_features": 7,
+      "feature_cols": [
+        "Year",
+        "presow_kharif_temp",
+        "presow_kharif_precip",
+        "presow_kharif_humidity",
+        "presow_rabi_temp",
+        "presow_rabi_precip",
+        "presow_rabi_humidity"
+      ],
+      "cv_rmse": 1519.9,
+      "cv_mae": 1211.2,
+      "cv_r2": -0.887,
+      "cv_r2_std": 1.096,
+      "label_mean": 8595.1,
+      "label_std": 1557.6,
+      "model_file": "sugarcane_svr_20260627_110526_v1_svr_yield.joblib"
+    },
+    {
+      "crop": "cotton",
+      "target_col": "cotton_yield_kgha",
+      "n_rows": 28,
+      "n_features": 7,
+      "feature_cols": [
+        "Year",
+        "presow_kharif_temp",
+        "presow_kharif_precip",
+        "presow_kharif_humidity",
+        "presow_rabi_temp",
+        "presow_rabi_precip",
+        "presow_rabi_humidity"
+      ],
+      "cv_rmse": 95.0,
+      "cv_mae": 76.4,
+      "cv_r2": -0.174,
+      "cv_r2_std": 0.202,
+      "label_mean": 306.4,
+      "label_std": 101.8,
+      "model_file": "cotton_svr_20260627_110526_v1_svr_yield.joblib"
+    }
+  ]
+}
