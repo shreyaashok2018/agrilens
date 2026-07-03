@@ -231,7 +231,17 @@ def generate_response(query: str, session: Session, farmer_context: str = "") ->
             log.error("Gemini call failed (round %d): %s", round_num, exc)
             break
 
-        candidate = response.candidates[0]
+        # Gemini can return no candidates, or a candidate with empty content
+        # (finish_reason SAFETY / MAX_TOKENS). Fall back to the Tamil error
+        # message instead of crashing with a 500.
+        candidate = response.candidates[0] if response.candidates else None
+        if candidate is None or candidate.content is None or not candidate.content.parts:
+            log.warning(
+                "Gemini returned empty content (finish_reason=%s)",
+                getattr(candidate, "finish_reason", "no candidates"),
+            )
+            break
+
         fn_calls = [p for p in candidate.content.parts if p.function_call]
 
         if not fn_calls:

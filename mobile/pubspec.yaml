@@ -1,0 +1,39 @@
+name: agrilens
+description: AgriLens — Tamil-language agricultural voice advisory for Vellore farmers
+
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Firebase
+  firebase_core: ^3.14.0
+  firebase_auth: ^5.0.0         # phone OTP login
+  cloud_firestore: ^5.0.0       # farmer memory / profile
+
+  # Audio recording + playback
+  record: ^7.1.0                # mic → WAV/M4A → send to /voice
+  just_audio: ^0.10.5           # play MP3 from /tts
+  path_provider: ^2.1.2
+
+  # HTTP
+  http: ^1.2.0
+  http_parser: ^4.0.2
+
+  # UI
+  flutter_spinkit: ^5.2.0       # loading spinner during STT/LLM
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/

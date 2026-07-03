@@ -60,3 +60,4 @@ services/agromet_scraper/exec -1 /
 # Logs
 *.log
 logs/
+.firebase/

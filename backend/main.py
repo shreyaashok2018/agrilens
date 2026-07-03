@@ -33,7 +33,8 @@ LATEST_ADVISORY_BLOB = "processed/vellore/latest.json"
 # ── CORS — allow Firebase frontend + local dev ────────────────────────────
 ALLOWED_ORIGINS = os.environ.get(
     "ALLOWED_ORIGINS",
-    "http://localhost:5173,http://localhost:4173,http://localhost:3000"
+    "http://localhost:5173,http://localhost:4173,http://localhost:3000,"
+    "https://agrilens-498715.web.app,https://agrilens-498715.firebaseapp.com"
 ).split(",")
 
 app.add_middleware(

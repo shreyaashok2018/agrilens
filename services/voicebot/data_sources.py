@@ -73,9 +73,9 @@ def _expand_crop_terms(crop_name: str) -> list[str]:
     key = crop_name.lower().strip()
     if key in _CROP_SYNONYMS:
         return _CROP_SYNONYMS[key]
-    # Partial match — check if key is a substring of any synonym key
+    # Partial match — either name contains the other (e.g. "paddy crop" ↔ "paddy")
     for k, variants in _CROP_SYNONYMS.items():
-        if key in k or k in k:
+        if key in k or k in key:
             return variants
     return [key]  # no synonym found, use as-is
 

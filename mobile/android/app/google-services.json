@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "1080156568368",
+    "project_id": "agrilens-498715",
+    "storage_bucket": "agrilens-498715.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1080156568368:android:58afb02b7280f32de8e6f5",
+        "android_client_info": {
+          "package_name": "com.agrilens.agrilens"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC11RF29vwksQIvHgOtyVE1t1g9r2fA_Qo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1080156568368:android:36bf2003dbcc916be8e6f5",
+        "android_client_info": {
+          "package_name": "com.agrilens.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC11RF29vwksQIvHgOtyVE1t1g9r2fA_Qo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

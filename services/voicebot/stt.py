@@ -61,7 +61,13 @@ def transcribe_audio(audio_bytes: bytes, sample_rate: int = None) -> str:
         if not response.results:
             log.warning("STT returned no results")
             return ""
-        transcript = response.results[0].alternatives[0].transcript
+        # Long audio is split into multiple results — join them all,
+        # otherwise only the first phrase of the farmer's question survives.
+        transcript = " ".join(
+            r.alternatives[0].transcript.strip()
+            for r in response.results
+            if r.alternatives
+        ).strip()
         confidence = response.results[0].alternatives[0].confidence
         log.info("Transcribed (confidence %.2f): %s", confidence, transcript)
         return transcript

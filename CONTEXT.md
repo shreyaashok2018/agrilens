@@ -1,261 +1,579 @@
-# AgriLens — Project Context File
-> **How to use**: When tokens run out in a chat, paste the full contents of this file as the first message in a new chat. Claude will pick up exactly where you left off.
->
-> **IMPORTANT INSTRUCTION FOR CLAUDE**: This file is `agrilens/CONTEXT.md` in the repo. After every session where something significant changes — new files, deployments, bug fixes, architecture decisions, config changes — update this file immediately. Keep the "Last updated" date current. Add new gotchas, update Next Steps, and reflect any changes to deployed URLs, schemas, or file structure. The goal is that this file always represents the current true state of the project so a new chat can resume without any re-explanation.
->
-> Last updated: June 2026
+# AgriLens — Full Project Context
+
+This document describes every layer of the AgriLens codebase: what it is, why it exists, how it works,
+where each file lives, what bugs have been fixed, and what still needs improvement. It is intended as a
+prompt-ready context document for an AI model to reason about and improve the code.
 
 ---
 
-## What Is AgriLens
-Agricultural advisory platform for Tamil Nadu farmers (pilot: Vellore district).
-Farmers speak Tamil into a mobile/web app, get personalised crop + livestock advisories,
-weather summaries, and ML-based crop risk predictions. Backend scrapes real govt bulletins,
-parses them with Gemini, and serves them via voice or text.
+## What AgriLens Is
+
+AgriLens is a **voice-first agricultural advisory app** for small-scale farmers in Vellore district,
+Tamil Nadu. It is a **non-profit research project** run by Shreya Ashok (shreya@agrilens.org /
+ee25b126@smail.iitm.ac.in, IIT Madras). The app is live at https://agrilens-498715.web.app.
+
+### Mission
+Tamil Nadu farmers — especially those with low literacy or limited smartphone experience — should be
+able to ask farming questions in their own language and get accurate, locally-relevant advisory
+responses. Designed to be used in the field, by voice, with minimal friction.
+
+### Research Goals
+- Collect de-identified voice + transcript data from farmers during the pilot season
+- Validate whether an LLM + domain-grounded tool-call architecture provides genuinely useful advisory
+  responses
+- Study farmer interaction patterns (crop questions, pest reports, irrigation timing)
+- Ensure full DPDPA 2023 compliance: informed consent, right to erasure within 30 days
 
 ---
 
-## GCP Setup
-- **Personal Google account** (not workspace)
-- **Project ID**: `agrilens-498715`
-- **Project name**: Agrilens
-- **GCS Bucket**: `agrilens-all` (single bucket, all data)
-- **Region**: `asia-south1`
-- **Service account**: `agrilens-scraper@agrilens-498715.iam.gserviceaccount.com`
-  - Has Storage Admin on `agrilens-all`
-  - JSON key stored as GitHub Secret `GCP_SA_KEY`
-- **Gemini API key**: stored as GitHub Secret `GEMINI_API_KEY` and in `services/voicebot/.env`
-- **Auth for local dev**: `gcloud auth application-default login` (already done)
+## System Architecture
+
+```
+Farmer (phone browser)
+    │  HTTPS
+    ▼
+Firebase Hosting  ──  Flutter Web app (dart2js release build)
+    │
+Firebase Auth (Phone OTP)  ──  UID
+    │
+Cloud Firestore  ──  farmers/{uid}  ──  profile, consent_given_at, updated_at
+    │
+Flutter app  ──  POST /voice /text /tts /profile /delete_account  ──►
+                                                                    │
+                                                        Cloud Run (asia-south1)
+                                                        agrilens-voicebot
+                                                        FastAPI / Python 3.12
+                                                                    │
+                                          ┌─────────────────────────┤
+                                          │                         │
+                                Google Cloud Speech          Gemini 2.5 Flash
+                                   (STT, ta-IN)            (LLM, function-calling)
+                                          │                         │
+                                Google Cloud TTS           GCS bucket: agrilens-all
+                                   (Tamil speech)
+                                                                    │
+                                             farmers/{uid}/context.json
+                                             farmers/{uid}/audio/YYYY-MM-DD/{session}.wav
+                                             farmers/{uid}/transcripts/YYYY-MM-DD.jsonl
+                                             deleted_farmers/{uid}/  (post-deletion archive)
+```
+
+### Key design decisions
+- **No raw audio stored.** Audio is de-identified (McAdams spectral warp + pitch shift) before GCS upload.
+- **No raw transcripts stored.** Text is de-identified (regex PII strip + Gemini redaction) before NDJSON.
+- **Firestore is source of truth for profile.** GCS `context.json` is the voicebot's working copy; synced on every profile save.
+- **LLM uses function calling, not RAG.** Gemini MUST call tools before answering factual questions. Cannot hallucinate crop advisories — tools return explicit "not available" signals.
+- **Bilingual throughout.** Tamil is primary. Language toggle (ta/en) always visible; flips all UI strings instantly.
+- **Voice on web via WEBM_OPUS.** Flutter's `record` package `startStream()` triggers browser MediaRecorder. STT auto-detects format via magic bytes.
 
 ---
 
-## Repo Structure
+## GCP Project
+
+- **Project**: agrilens-498715
+- **Region**: asia-south1 (Cloud Run), us-central1 (Gemini Vertex fallback)
+- **GCS Bucket**: agrilens-all
+- **Firebase Project**: agrilens-498715
+- **Cloud Run service**: agrilens-voicebot
+- **Live URL**: https://agrilens-498715.web.app
+- **Backend URL**: https://agrilens-voicebot-1080156568368.asia-south1.run.app
+
+---
+
+## Repository Structure
+
 ```
 agrilens/
-├── frontend/              React/Vite web app → Firebase Hosting
-│   ├── src/
-│   │   ├── App.jsx        5-tab shell (Home, Crops, Ask, Advisories, Profile)
-│   │   ├── api.js         All API calls (VITE_API_URL, VITE_VOICEBOT_URL)
-│   │   ├── screens/       Dashboard, Advisories, CropRec, Ask, Profile
-│   │   ├── data/          cropData.js, districts.js, riskConfig.js
-│   │   └── styles.css     Full AgriLens design system (green theme)
-│   ├── .env.local         VITE_API_URL + VITE_VOICEBOT_URL (not in git)
-│   └── .env.example       Template
-│
-├── backend/               FastAPI main API → Cloud Run
-│   ├── main.py            /health /advisories /weather /market /predict
-│   ├── requirements.txt   fastapi uvicorn pydantic google-cloud-storage
-│   └── Dockerfile
-│
+├── CONTEXT.md                           ← this file
+├── firebase.json                        ← hosting config + cache headers
+├── firestore.rules                      ← Firestore security rules
+├── AgriLens_Consent_Form_v2_DRAFT.docx  ← DPDPA consent form (pending TDU ethics review)
+├── datasets/
+│   ├── climate_data.json                ← Vellore agromet data (static)
+│   ├── crop_list.json
+│   ├── market_data.json
+│   └── soil_data.json
 ├── services/
-│   ├── agromet_scraper/   Downloads PDF from IMD → GCS
-│   │   ├── main.py        RUNS IN GITHUB ACTIONS — IMD URL scraper
-│   │   ├── scraper.py     (legacy/alternative — NOT used in actions)
-│   │   └── fastapi_runner.py  Cloud Run wrapper (if needed)
-│   │
-│   ├── pdf_pipeline/      Parses PDF → structured advisory JSON
-│   │   ├── main.py        Orchestrator — checks if re-parse needed
-│   │   ├── extractor.py   PyMuPDF text extraction from GCS PDF
-│   │   └── parser.py      Gemini 2.5 Flash → structured JSON
-│   │
-│   └── voicebot/          STT → LLM → TTS voice assistant
-│       ├── main.py        FastAPI: /voice /text /profile /health
-│       ├── llm.py         Gemini function-calling, grounded responses
-│       ├── stt.py         Google Speech-to-Text, auto-detects WEBM/OGG/WAV
-│       ├── tts.py         Google TTS, ta-IN WaveNet female voice, MP3
-│       ├── data_sources.py  Fetches advisory from GCS (5-min cache)
-│       ├── farmer_memory.py Per-farmer GCS context (profile + snippets, permanent for pilot)
-│       ├── session.py     In-memory multi-turn session (30-min TTL)
-│       ├── advisory_handler.py  (OLD — superseded by llm.py + data_sources.py)
-│       ├── test_cli.py    Interactive terminal test (no audio needed)
-│       └── .env           GEMINI_API_KEY, GCS_BUCKET, GCP_PROJECT (not in git)
-│
-├── ml/                    ML models (Random Forest + XGBoost — TRAINED, in artifacts/)
-│   ├── artifacts/models/  random_forest_model.joblib xgboost_model.joblib preprocessor.joblib
-│   └── src/inference/predictor.py  Ready to wire into backend /predict
-│
-├── datasets/              climate_data.json crop_list.json market_data.json soil_data.json
-├── .github/workflows/agromet_scraper.yml  Scrape + parse every 6h
-└── CONTEXT.md             This file
+│   └── voicebot/                        ← FastAPI backend (Cloud Run)
+│       ├── main.py                      ← all endpoints
+│       ├── stt.py                       ← Google Cloud Speech, auto-detects format
+│       ├── tts.py                       ← Google Cloud TTS
+│       ├── llm.py                       ← Gemini function-calling loop
+│       ├── farmer_memory.py             ← GCS read/write, profile upsert, snippet store
+│       ├── audio_deidentify.py          ← McAdams spectral warp + pitch shift
+│       ├── deidentify.py                ← text PII redaction
+│       ├── session.py                   ← in-memory conversation history
+│       ├── data_sources.py              ← advisory data loaders (GCS JSON)
+│       ├── advisory_handler.py          ← advisory request routing
+│       ├── requirements.txt
+│       ├── Dockerfile
+│       ├── test_cli.py                  ← local CLI for testing
+│       └── tests/                       ← pytest suite (GCP SDKs stubbed; runs offline)
+├── backend/                             ← older read-only advisory API (GET /advisories etc.)
+├── frontend/                            ← legacy Vite/React web client (pre-Flutter)
+├── ml/                                  ← crop-risk model experiments (config-driven runs)
+├── services/pdf_pipeline/               ← agromet PDF → Gemini → processed/vellore/latest.json
+├── services/agromet_scraper/            ← scrapes govt agromet bulletins into GCS
+└── mobile/                              ← Flutter app (mobile/test/ has model unit tests)
+    ├── pubspec.yaml
+    └── lib/
+        ├── main.dart                    ← app entry, AuthGate, _ProfileLoader
+        ├── firebase_options.dart
+        ├── models/
+        │   └── farmer_profile.dart      ← FarmerProfile + kCrops/kLivestock/kSoilTypes
+        ├── services/
+        │   ├── profile_service.dart     ← Firestore CRUD
+        │   ├── api_service.dart         ← HTTP client for voicebot endpoints
+        │   ├── audio_service.dart       ← mic recording + TTS playback
+        │   ├── platform_file.dart       ← conditional export
+        │   ├── platform_file_mobile.dart
+        │   └── platform_file_web.dart
+        └── screens/
+            ├── auth_screen.dart         ← phone OTP + DPDPA consent checkbox
+            ├── onboarding_screen.dart   ← 4-step profile wizard
+            ├── nav_shell.dart           ← AppBar + bottom nav + IndexedStack
+            ├── home_screen.dart         ← Vaani voice chat
+            ├── advisories_screen.dart   ← advisories tab (placeholder)
+            └── profile_screen.dart      ← editable profile + delete account
 ```
 
 ---
 
-## GCS Bucket Layout (`agrilens-all`)
-```
-agrilens-all/
-├── agromet-pdfs/
-│   ├── manifest.json                    SHA256 dedup tracking
-│   └── vellore/{year}/{month}/          Downloaded PDFs (e.g. Vellore_20260607_184011_English.pdf)
-│
-├── processed/
-│   ├── manifest.json                    Parse tracking
-│   └── vellore/
-│       ├── latest.json                  WHAT BACKEND + VOICEBOT READ
-│       └── {year}/{month}/              Timestamped archive JSONs
-│
-└── farmers/{farmer_id}/
-    └── context.json                     Per-farmer profile + conversation memory
-```
+## Flutter App — File by File
+
+### `main.dart`
+- `AgriLensApp`: MaterialApp, green theme (#2D6A4F), routes: `'/'`→`AuthGate`, `'/home'`→`NavShell`.
+- `AuthGate`: StatelessWidget. `StreamBuilder<User?>` on `authStateChanges()`. Renders `AuthScreen` when
+  logged out, or `_ProfileLoader(key: ValueKey(uid))` when logged in.
+- `_ProfileLoader`: **StatefulWidget** (critical). Stores `Future<FarmerProfile?>` in `initState` — the
+  `_future` field is never replaced on rebuild. `FutureBuilder` always gets the same future object, so
+  it never resets to waiting. Renders `OnboardingScreen` if profile incomplete, else `NavShell`.
+  Keyed by uid so it remounts on login change.
+- Error handlers in `main()`: `FlutterError.onError` + `PlatformDispatcher.instance.onError` render
+  a red `SelectableText` over the whole app — converts silent blank screens to visible errors on web.
+
+### `models/farmer_profile.dart`
+- `FarmerProfile`: mutable class. Fields: uid, name, village, taluk, farmSizeAcres, soilType,
+  primaryCrops (List<String>), primaryLivestock (List<String>), language ('ta'|'en'),
+  profileComplete, createdAt.
+- Custom crops/livestock stored as `'custom:Name'` strings in the lists.
+- `fromFirestore(uid, data)` / `toFirestore()`: Firestore serialization. Firestore field names use
+  snake_case: `farm_size_acres`, `soil_type`, `primary_crops`, `primary_livestock`, `profile_complete`,
+  `updated_at`, `created_at`, `consent_given_at`.
+- `toApiJson()`: Voicebot API fields: `farmer_id`, `name?`, `village?`, `taluk?`, `farm_size_acres?`,
+  `soil_type?`, `crops_sown?`, `livestock?`, `language`. Null/empty fields omitted.
+- `hasBasicInfo`: name non-empty AND (primaryCrops OR primaryLivestock non-empty).
+- `kCrops`: 15 Vellore district crops. Keys: groundnut, rice, finger_millet, sorghum, pearl_millet,
+  maize, sugarcane, cotton, tomato, brinjal, onion, turmeric, banana, mango, tamarind.
+- `kLivestock`: cattle, buffalo, goat, sheep, country_chicken, duck, pig, ox.
+- `kSoilTypes`: red, black, alluvial, sandy_loam, clay_loam.
+
+### `services/profile_service.dart`
+- `load(uid)` → Firestore get → `FarmerProfile?`
+- `save(profile)` → Firestore `set(merge: true)` with `toFirestore()`
+- `saveConsentTimestamp(uid)` → merges `consent_given_at: serverTimestamp()`
+- `stream(uid)` → real-time Firestore stream (defined but unused in current app flow)
+
+### `services/api_service.dart`
+- `_voicebotUrl`: `https://agrilens-voicebot-1080156568368.asia-south1.run.app`
+- Auth: Firebase ID token in `Authorization: Bearer <token>` header on all requests.
+- `sendVoice(bytes, mimeType, {language})`: multipart POST `/voice`. Fields: farmer_id, session_id,
+  language. File: `recording.webm|wav|m4a` with correct Content-Type.
+- `sendText(text)`: JSON POST `/text`.
+- `fetchTts(text)`: JSON POST `/tts` → raw MP3 Uint8List.
+- `syncProfile(profile)`: JSON POST `/profile` with `toApiJson()`. Best-effort.
+- `deleteAccount(uid)`: JSON POST `/delete_account`. Must complete before Firebase Auth deletion.
+- `clearSession()`: nulls `_sessionId`.
+- `VoiceResponse`: `{transcript, response, sessionId?, sttError}`.
+
+### `services/audio_service.dart`
+Recording:
+- **Web**: `startRecording()` calls `AudioRecorder.startStream(RecordConfig(encoder: AudioEncoder.opus,
+  numChannels: 1))`. Browser MediaRecorder outputs WEBM_OPUS. Chunks collected via StreamSubscription
+  into `_webChunks`. `stopRecording()` cancels sub, calls `_recorder.stop()`, concatenates chunks.
+- **Mobile**: `startRecording()` writes WAV (16kHz, mono) to temp file path. `stopRecording()` reads +
+  deletes file, returns bytes.
+- `mimeType` getter: `'audio/webm'` on web, `'audio/wav'` on mobile.
+TTS playback:
+- **Web**: `Uri.dataFromBytes(mp3Bytes, mimeType: 'audio/mpeg')` → `AudioSource.uri(uri)`.
+- **Mobile**: write temp MP3, `AudioSource.file(path)`, delete on completion.
+- All recorder/player instances lazy-init.
+
+### `screens/auth_screen.dart`
+- Phone field → "Send OTP" → Firebase `verifyPhoneNumber`. OTP field appears after SMS sent.
+- `_consentGiven` bool: CheckboxListTile with tappable link to `_ConsentSheet` bottom sheet. OTP
+  button disabled until checked.
+- `_verifyOtp()`: on success, calls `ProfileService.saveConsentTimestamp(uid)`.
+- `_ConsentSheet`: bilingual (English primary), 5 sections — About, What we collect, Audio (de-id
+  + GCS), Rights (30-day erasure, DPDPA 2023), Voluntary.
+
+### `screens/onboarding_screen.dart`
+- 4-step `PageView` (NeverScrollableScrollPhysics).
+- Step 1: Name* (required), Village, Taluk.
+- Step 2: Farm size (acres), Soil type (FilterChips).
+- Step 3: Crops (FilterChips from kCrops + custom text field). At least one required.
+- Step 4: Livestock (FilterChips + custom text field) + Language selector (Tamil/English buttons).
+- Language toggle always in header. On finish: `ProfileService.save` → `ApiService.syncProfile`
+  (5s timeout) → `Navigator.pushReplacementNamed('/home', {profile, firstRun: true})`.
+- Custom items stored as `'custom:Name'` in primaryCrops/primaryLivestock.
+
+### `screens/nav_shell.dart`
+- Owns AppBar (green) + `IndexedStack` (3 tabs, all alive) + `NavigationBar`.
+- `_profile` in state; set from `widget.profile` in `initState`. Only updated by `_onProfileUpdated`.
+- `_toggleLanguage()`: flips `_profile.language`, fire-and-forgets Firestore + voicebot sync.
+- `_onProfileUpdated(updated)`: `setState(() => _profile = updated)` from ProfileScreen save.
+- Tab 0: HomeScreen (voice chat), Tab 1: AdvisoriesScreen, Tab 2: ProfileScreen.
+- Language toggle pill in AppBar always visible.
+
+### `screens/home_screen.dart`
+- Chat interface with message bubbles.
+- **Voice**: `GestureDetector` `onLongPressStart`/`onLongPressEnd` → hold-to-record. Works on web
+  (WEBM_OPUS via MediaRecorder) and mobile (WAV via file).
+- **Text**: TextField + send button → `/text` endpoint.
+- `_handleResponse(resp)`: adds transcript + response bubbles, plays TTS (failure non-fatal).
+- First-run greeting (`firstRun: true`): Tamil welcome injected into chat referencing name + crops.
+- Incomplete profile banner (yellow) if `!profile.hasBasicInfo`.
+- Error bar shows below chat on API failure.
+
+### `screens/profile_screen.dart`
+- Sections: Personal Info, Farm Details, Crops, Livestock, Account.
+- State: `_profile` (local copy), text controllers (name, village, taluk, size), `_saving`, `_changed`,
+  `_deleting`.
+- `_syncFromWidget()`: `_profile = widget.profile` + populate controllers. Called in `initState`.
+- `didUpdateWidget`: if `!identical(widget.profile, _profile)` → `setState(_syncFromWidget + _changed=false)`.
+  Else if language changed → update language only.
+- Chip interactions: `setState(() { _profile.primaryCrops.add/remove(key); _changed = true; })`.
+- `_save()`: cascade-assign text field values onto `_profile` → `ProfileService.save` → `ApiService.syncProfile`
+  (5s timeout) → `onProfileUpdated` callback → snackbar.
+- **Delete account**: two confirmation dialogs → `ApiService.deleteAccount(uid)` → Firestore delete →
+  Firebase Auth delete (handle `requires-recent-login`) → `clearSession()` + `signOut()`.
+- Save button only visible when `_changed == true`.
 
 ---
 
-## Advisory JSON Schema (`processed/vellore/latest.json`)
+## Backend — File by File
+
+### `main.py`
+FastAPI app with CORS middleware (Firebase + localhost origins).
+
+**`POST /voice`** — production voice pipeline:
+1. Read audio multipart, check non-empty
+2. `transcribe_audio(audio_bytes)` → text or ""
+3. If empty: background-store de-id audio, return `{stt_error: true, response: bilingual error msg}`
+4. `load_context(farmer_id)` → GCS profile + snippets
+5. `format_for_prompt(ctx)` → injected context string
+6. `generate_response(query, session, farmer_context)` → Tamil advisory text
+7. Background `_background_audio_pipeline`: de-id audio → GCS WAV, de-id transcript → GCS NDJSON, extract facts → GCS context.json
+8. Return `{transcript, response, session_id, stt_error: false}`
+
+**`POST /text`** — dev/testing, text-only LLM pipeline. Background: fact extraction + transcript store.
+
+**`POST /tts`** — text → MP3 via Google Cloud TTS.
+
+**`POST /profile`** — `ProfileUpdate` Pydantic model: farmer_id, name?, village?, taluk?,
+farm_size_acres?, soil_type?, crops_sown?, livestock?, language?. Calls `upsert_profile`.
+
+**`POST /delete_account`**:
+1. `_move_gcs_folder(farmer_id)`: copy `farmers/{uid}/` → `deleted_farmers/{uid}/`, delete originals
+2. Background: `_send_deletion_alert()` → `log.warning("DELETION ALERT ...")` with uid, timestamp, blob count, GCS path
+
+**`GET /health`** → `{status: ok}`
+
+Env: `GCS_BUCKET`, `GCP_PROJECT`, `ALERT_EMAIL`, `GEMINI_API_KEY` (optional), `ALLOWED_ORIGINS`, `PORT`.
+
+### `stt.py`
+Auto-detects format from magic bytes: WEBM (`\x1a\x45\xdf\xa3`), OGG (`OggS`), WAV (`RIFF`).
+`RecognitionConfig`: `language_code=ta-IN`, `alternative_language_codes=[en-IN]`, `model=latest_long`,
+`enable_automatic_punctuation=True`. Returns transcript string or "" on failure.
+
+### `tts.py`
+Google Cloud TTS → MP3 bytes. Tamil voice.
+
+### `llm.py`
+Gemini 2.5 Flash with function calling (AUTO mode). Tools:
+- `get_crop_advisory(crop_name)` — fetch today's advisory for a crop
+- `get_livestock_advisory(animal_type)` — fetch advisory for livestock
+- `get_weather_forecast()` — Vellore weather this week
+- `get_crop_prediction(crop_name)` — yield/disease-risk prediction
+
+Agentic loop (max 4 rounds): generate_content → check for function_calls → execute → append results → repeat until text response. Tool-call turns are ephemeral (not saved to session history). Only clean user text + final model text stored.
+
+System prompt: speak in simple Vellore Tamil, keep to 2-4 sentences, never fabricate dosages/prices, call tools first, personalise from farmer context if available.
+
+Fallback: `GEMINI_API_KEY` env var for local dev; Vertex AI workload identity on Cloud Run.
+
+### `farmer_memory.py`
+GCS-backed farmer context. Storage: `gs://agrilens-all/farmers/{farmer_id}/context.json`.
+
+Schema:
 ```json
 {
-  "district": "Vellore",
-  "bulletin_no": null,
-  "bulletin_date": "YYYY-MM-DD",
-  "forecast_period": "DD.MM.YYYY-DD.MM.YYYY",
-  "crop_advisories": [
-    { "crop": "Rice", "crop_ta": "நெல்", "stage": "vegetative",
-      "priority": "high|medium|low", "category": "pest|disease|irrigation|...",
-      "action": "English action", "action_ta": "Tamil action",
-      "reason": "English reason", "reason_ta": "Tamil reason" }
-  ],
-  "livestock_advisories": [
-    { "animal": "cattle", "animal_ta": "மாடு", "priority": "...",
-      "category": "...", "action": "...", "action_ta": "...",
-      "reason": "...", "reason_ta": "..." }
-  ],
-  "source_pdf": "gs://agrilens-all/agromet-pdfs/vellore/...",
-  "processed_at": "ISO timestamp",
-  "parse_error": null  // non-null if Gemini parse failed
+  "farmer_id": "...",
+  "updated_at": "ISO timestamp",
+  "profile": {
+    "name": null, "village": null, "taluk": null, "district": "Vellore",
+    "language": "ta", "farm_size_acres": null, "soil_type": null,
+    "crops_sown": [], "livestock": []
+  },
+  "snippets": [
+    {"text": "...", "crop": "paddy|null", "category": "irrigation|pest|disease|fertilizer|harvest|crop_stage|weather|general", "created_at": "ISO"}
+  ]
 }
 ```
 
----
+Key functions:
+- `load_context(farmer_id)` → `{profile, snippets}`
+- `upsert_profile(farmer_id, **updates)` → merge profile fields
+- `store_audio(farmer_id, wav_bytes, session_id)` → `audio/YYYY-MM-DD/{session}.wav`
+- `store_transcript(farmer_id, query, response)` → de-identify both → append to `transcripts/YYYY-MM-DD.jsonl`
+- `add_snippet(farmer_id, text, crop, category)` → append, capped at 200
+- `extract_and_store_facts(farmer_id, query, response)` → Gemini JSON extraction → add_snippet each fact
+- `format_for_prompt(context)` → string for Gemini system prompt injection (last 10 snippets)
 
-## Deployed Services
-| Service | URL | Status |
-|---------|-----|--------|
-| Backend API | https://agrilens-backend-1080156568368.asia-south1.run.app | ✅ deployed |
-| Voicebot | https://agrilens-voicebot-1080156568368.asia-south1.run.app | ✅ deployed |
-| Frontend | Not on Firebase yet — run locally | 🔄 in progress |
-| Scraper | GitHub Actions, every 6h | ✅ running |
+### `audio_deidentify.py`
+McAdams coefficient spectral envelope warping + pitch shift.
+- Load with librosa (mono, 16 kHz)
+- `_spectral_warp(y, sr, coeff)`: STFT → power-law freq map (freqs^coeff * nyq^(1-coeff)) → interpolate → ISTFT
+- Random McAdams coeff: `uniform(0.70, 0.95)` per session
+- Random pitch shift: `uniform(-3, +3)` semitones
+- Output: 16-bit PCM WAV via soundfile
+- Returns `(wav_bytes, True)` on success, `(b"", False)` on failure
+- ffmpeg in Docker enables WEBM/OGG decode by librosa
 
----
+### `deidentify.py`
+Text PII redaction:
+1. Regex strip phone numbers
+2. Gemini call: replace PII with [NAME], [LOCATION], [ID] while preserving farming content
+- Returns `(text, fully_deidentified_bool)`; `False` if Gemini unavailable (regex-only fallback)
 
-## GitHub Actions (`agromet_scraper.yml`)
-- **Runs**: every 6h + manual trigger
-- **Auth**: JSON key via `GCP_SA_KEY` secret (not WIF — old project used WIF)
-- **Secrets needed**: `GCP_SA_KEY`, `GEMINI_API_KEY`
-- **Scrape job**: runs `services/agromet_scraper/main.py`
-  - Hits `https://imdagrimet.gov.in/Services/DistrictBulletin.php?state=Tamil%20Nadu&district=Vellore&language=English`
-  - SHA256 dedup — skips if same PDF
-  - Uploads to `agrilens-all/agromet-pdfs/vellore/`
-- **Parse job**: `if: always()` — always runs after scrape
-  - Re-parses if `latest.json` has `parse_error` or empty advisories
-  - Skips if latest.json is good and same PDF
+### `session.py`
+In-memory `Session` (session_id + history list) + global `SessionStore`. No persistence — conversation context lost on pod restart (acceptable for pilot).
 
----
+### `data_sources.py`
+Loads advisory data from GCS JSON files. Implements the 4 tool functions called by the LLM.
 
-## Voicebot Details
-- **STT**: Google Cloud Speech-to-Text, `ta-IN` + `en-IN` fallback, auto-detects WEBM/OGG/WAV
-- **LLM**: Gemini 2.5 Flash with function calling (anti-hallucination — must call tool before answering)
-- **TTS**: Google TTS WaveNet `ta-IN-Wavenet-A` (female), MP3, 0.9x speed
-- **Tools available to LLM**: `get_crop_advisory`, `get_livestock_advisory`, `get_weather_forecast`, `get_crop_prediction` (stub)
-- **Crop synonym map**: handles rice/paddy/நெல்/நில் etc. in `data_sources.py`
-- **Farmer memory**: permanent for pilot (no TTL), stored in `farmers/{id}/context.json`
-- **Sessions**: in-memory, 30-min TTL, last 6 turns kept
-- **Fallback**: if data not in advisory → uses TNAU/ICAR general knowledge, clearly says "general guidance"
-- **System prompt**: Vellore Tamil dialect, 2-4 sentences (voice-optimised)
+### `Dockerfile`
+`python:3.12-slim` + `ffmpeg` + `libsndfile1` (required by librosa/soundfile). Copies all `.py` files. `CMD uvicorn main:app --host 0.0.0.0 --port 8080`.
 
 ---
 
-## Frontend Details
-- **Stack**: React 19 + Vite, no router (tab state), no external UI libs
-- **Env vars**: `VITE_API_URL` (backend), `VITE_VOICEBOT_URL` (voicebot)
-- **Local URLs**: backend=localhost:8080, voicebot=localhost:8081, frontend=localhost:5173
-- **Ask screen**: hold 🎙 to record (WEBM), sends to `/voice`, plays back MP3 + shows text
-- **CORS**: backend allows localhost:5173 — update `ALLOWED_ORIGINS` env var when Firebase URL known
+## Data Flows
+
+### New farmer sign-up
+1. Auth screen → consent checkbox → phone OTP → Firebase Auth UID
+2. `saveConsentTimestamp(uid)` → Firestore `consent_given_at`
+3. `_ProfileLoader` FutureBuilder → `ProfileService.load(uid)` → null → `OnboardingScreen`
+4. 4 onboarding steps → `ProfileService.save(profile)` → Firestore
+5. `ApiService.syncProfile(profile)` → `POST /profile` → `upsert_profile()` → GCS `context.json`
+6. `pushReplacementNamed('/home', {profile, firstRun: true})` → `NavShell` → `HomeScreen` greeting
+
+### Voice query
+1. Hold mic button → `AudioService.startRecording()` (web: MediaRecorder stream; mobile: WAV file)
+2. Release → `AudioService.stopRecording()` → `Uint8List`
+3. `ApiService.sendVoice(bytes, mimeType, language)` → multipart `POST /voice`
+4. Backend: STT auto-detect format → transcribe → LLM function-calling loop → Tamil response text
+5. Background: audio de-id → GCS WAV; transcript de-id → GCS NDJSON; fact extraction → GCS context.json
+6. Flutter receives `{transcript, response, stt_error}`
+7. `ApiService.fetchTts(response)` → `POST /tts` → MP3 bytes
+8. `AudioService.playTtsAudio(mp3)` → spoken response in chat
+
+### Profile edit + save
+1. Farmer edits chips/text fields → `_changed = true`
+2. Tap "Save changes" → `_save()`
+3. `_profile` updated from text controllers (cascade assign)
+4. `ProfileService.save(_profile)` → Firestore
+5. `ApiService.syncProfile(_profile)` → `POST /profile` → `upsert_profile()` → GCS `context.json`
+6. `onProfileUpdated(_profile)` → `NavShell._onProfileUpdated` → `setState(_profile = updated)`
+7. NavShell rebuilds → ProfileScreen `didUpdateWidget` → same object reference → no re-sync
+
+### Account deletion
+1. Two-step confirmation
+2. `ApiService.deleteAccount(uid)` → `POST /delete_account` → GCS folder move + `log.warning("DELETION ALERT ...")`
+3. Firestore `farmers/{uid}` deleted
+4. Firebase Auth user deleted (or signOut if `requires-recent-login`)
+5. `clearSession()` + `signOut()` → AuthGate → AuthScreen
+6. Next sign-in with same phone: new UID → fresh onboarding
 
 ---
 
-## Backend `/predict` Endpoint
-- **Currently STUB** — returns fake rankings
-- **To wire up real ML**: uncomment lines in `backend/main.py` that import `AgriLensPredictor`
-  from `ml/src/inference/predictor.py`. Models are trained and in `ml/artifacts/models/`.
-  Just needs integration — the comment in `backend/main.py` shows exactly what to do.
+## Bugs Fixed (in current codebase)
+
+### 1. AuthGate FutureBuilder reset on every rebuild (FIXED)
+**Root cause**: `AuthGate` was a `StatelessWidget`. `FutureBuilder(future: ProfileService.load(uid))`
+was called inside `build()`. Every time Flutter rebuilt `AuthGate` (e.g., keyboard appearing changes
+MediaQuery → `AgriLensApp` rebuilds → `AuthGate` rebuilds), a new `Future` object was created.
+`FutureBuilder` saw a different future → reset to `ConnectionState.waiting` → rendered `_Splash` →
+Flutter unmounted `NavShell`, disposing all State. Any unsaved chip selections, text, or in-progress
+edits were lost. On mobile web this fired every time the farmer tapped a text input.
+
+**Fix**: Extracted `_ProfileLoader` as a `StatefulWidget`. Future created once in `initState` and stored
+in `_future`. Build passes the same future every time → FutureBuilder never resets. Keyed by uid.
+
+### 2. ProfileScreen.didUpdateWidget only synced language (FIXED)
+**Root cause**: `didUpdateWidget` only checked `widget.profile.language != _profile.language`. If
+`AuthGate` had passed a new `FarmerProfile` object (different reference), `_profile` in state still
+pointed to the old object.
+
+**Fix**: `didUpdateWidget` now checks `!identical(widget.profile, _profile)` first. If true (different
+object), calls `setState(() { _syncFromWidget(); _changed = false; })`.
+
+### 3. Voice button not working on web (FIXED)
+**Root cause**: `AudioService.startRecording()` had `if (kIsWeb) throw Exception(...)` at the top.
+
+**Fix**: Removed the guard. Web path now uses `AudioRecorder.startStream()` with `AudioEncoder.opus`,
+collects WEBM_OPUS chunks via StreamSubscription. `stopRecording()` concatenates chunks. `mimeType`
+getter returns `'audio/webm'` on web. Backend STT already auto-detects WEBM via magic bytes.
+
+### 4. GCS context.json not updating with new profile fields (FIXED)
+**Root cause**: `FarmerProfile.toApiJson()` was missing village, taluk, livestock. `ProfileUpdate`
+Pydantic model in backend was missing them too.
+
+**Fix**: Added all three to both `toApiJson()` and `ProfileUpdate`. Extended `_EMPTY_PROFILE` in
+`farmer_memory.py` to include them.
+
+### 5. Service worker caching stale builds (FIXED)
+**Root cause**: `**/*.js → immutable` rule in `firebase.json` cached `flutter_service_worker.js` for
+1 year. New deployments were invisible to returning users.
+
+**Fix**: Added specific `no-cache` overrides for `flutter_service_worker.js`, `index.html`,
+`version.json`. These rules come AFTER the `**/*.js` immutable rule (later wins for same header key).
+
+### 6. White page in regular Chrome (PARTIALLY RESOLVED)
+**Root cause**: Likely IndexedDB corruption from a previous broken build cached bad state.
+
+**Mitigation**: AuthGate FutureBuilder fix eliminates one class of white-page crashes. Error handlers
+now show red error text instead of blank screen. If IndexedDB corruption persists, user must manually
+delete Firebase databases in DevTools → Application → IndexedDB → delete all.
+
+### 7. Conversation memory never worked in production (FIXED — July 2026)
+**Root cause**: two half-implementations that didn't meet. The backend returned `session_id` only in
+the JSON body (despite the docstring promising an `X-Session-ID` header), while the Flutter
+`ApiService` only read the header and ignored the body. `_sessionId` stayed null, so every request
+sent an empty session id and the backend minted a fresh UUID per turn — follow-up questions had no
+context.
+**Fix**: backend now sets the `X-Session-ID` response header on `/voice` and `/text`; Flutter reads
+the session id from the body with the header as fallback (`_rememberSession`).
+
+### 8. Unknown crops returned the rice advisory (FIXED — July 2026)
+**Root cause**: `_expand_crop_terms` partial-match used `if key in k or k in k:` — `k in k` is always
+true, so any crop missing from the synonym map matched the first group (rice). Asking about turmeric
+got the rice advisory presented as ground truth.
+**Fix**: `k in key`. Regression tests in `tests/test_data_sources.py`.
+
+### 9. No backend authentication (FIXED — July 2026)
+**Root cause**: the app sent a Firebase ID token but the backend never verified it — anyone could
+read/write/delete any farmer's GCS data, including `POST /delete_account`.
+**Fix**: `verify_uid` FastAPI dependency verifies the token signature (google-auth,
+`verify_firebase_token`, audience = Firebase project) and every endpoint requires
+`farmer_id == token uid` (403 on mismatch, 401 on missing/bad token). `REQUIRE_AUTH=0` bypasses for
+local dev only.
+
+### 10. Consent form contradicted actual behaviour (FIXED — July 2026)
+**Root cause**: consent sheet said "we never store voice recordings", but the backend stores
+de-identified (voice-disguised) WAVs in GCS for research.
+**Fix**: consent text now discloses that anonymized audio is retained and raw audio never is.
+The DOCX consent form sent for TDU review must be updated to match.
+
+### 11. Jan/Feb showed "Summer" season (FIXED — July 2026)
+**Root cause**: `if (m >= 10 && m <= 1)` in `advisories_screen.dart` can never be true.
+**Fix**: `if (m >= 10 || m <= 2)` — Rabi wraps the new year.
+
+### 12. Silent failure patterns in the app (FIXED — July 2026)
+Profile save, onboarding finish, and account deletion all swallowed errors and reported success.
+Now: Firestore save failure shows an error and keeps the Save button; delete-account aborts if the
+backend call fails (otherwise GCS data would silently survive with no DELETION ALERT logged).
+Onboarding also now enforces its own validation (name on step 1, ≥1 crop on step 3) with visible
+error text instead of a dead button.
+
+### 13. Backend robustness (FIXED — July 2026)
+- `/voice` ran blocking STT/LLM calls directly in an async handler, freezing the event loop for all
+  concurrent users — now wrapped in `run_in_threadpool`.
+- `stt.py` kept only `results[0]`, truncating long utterances — now joins all result segments.
+- `llm.py` crashed with a 500 when Gemini returned empty content (SAFETY / MAX_TOKENS finish
+  reasons) — now falls back to the Tamil error message.
+- Recording is capped at 55 s client-side with a countdown (sync STT rejects ~60 s+ audio).
 
 ---
 
-## How to Run Locally
-```bash
-# 1. Backend (port 8080)
-cd backend && pip3 install -r requirements.txt
-uvicorn main:app --port 8080 --reload
+## Known Issues / Improvement Areas
 
-# 2. Voicebot (port 8081)
-cd services/voicebot && pip3 install -r requirements.txt
-# make sure .env has GEMINI_API_KEY, GCS_BUCKET=agrilens-all, GCP_PROJECT=agrilens-498715
-uvicorn main:app --port 8081 --reload
+### Architecture
+- **In-memory sessions lost on pod restart**: Cloud Run scales to zero; session history (conversation
+  context) is lost between sessions. Fix: persist sessions to Firestore or Redis.
+- **GCS transcript append is read-modify-write**: `store_transcript` downloads + re-uploads the whole
+  JSONL file per append. Fine for pilot; use GCS compose or BigQuery streaming at scale.
+- **Advisory data is static JSON**: No automated refresh from agromet bulletins. Data goes stale.
+- **No STT language hint**: `transcribe_audio` always uses ta-IN + en-IN regardless of farmer's language
+  preference. Should pass the farmer's language to influence STT model selection.
 
-# 3. Frontend (port 5173)
-cd frontend && npm install
-# .env.local must have VITE_API_URL=http://localhost:8080 VITE_VOICEBOT_URL=http://localhost:8081
-npm run dev
+### UX
+- **Advisories tab is static seasonal content**: now honestly labelled "general guidance, not
+  today's bulletin", but should eventually render `processed/vellore/latest.json` live (the
+  backend `/advisories` endpoint already serves it).
+- **No offline mode**: Requires network for all features.
 
-# 4. Voicebot text-only test (no audio, no server needed)
-cd services/voicebot && python3 test_cli.py
-# Commands: memory | profile paddy groundnut | clear | quit
-```
+### Data / Privacy
+- **30-day erasure not automated**: `deleted_farmers/` in GCS must be manually checked monthly.
+  `log.warning("DELETION ALERT ...")` in Cloud Run logs is the only trigger. Should add a Cloud
+  Scheduler job to auto-purge after 30 days.
+- **Text de-identification fallback**: If Gemini is unavailable, `deidentify_text` falls back to
+  regex-only (strips phone numbers only; names/locations not removed). Needs a local NER fallback.
+- **Consent form pending**: `AgriLens_Consent_Form_v2_DRAFT.docx` awaits TDU ethics approval. No
+  real data collection until approved. **The DOCX must be updated to match the in-app consent
+  sheet, which now discloses that voice-disguised (de-identified) audio is stored for research.**
 
----
-
-## APIs That Need Enabling in GCP
-```bash
-gcloud services enable speech.googleapis.com          # STT
-gcloud services enable texttospeech.googleapis.com    # TTS
-gcloud services enable aiplatform.googleapis.com      # Vertex AI (fallback)
-gcloud services enable run.googleapis.com             # Cloud Run
-gcloud services enable cloudbuild.googleapis.com      # Build
-gcloud services enable cloudscheduler.googleapis.com  # Scheduler (future)
-```
+### Engineering
+- **Tests**: backend suite in `services/voicebot/tests/` (pytest, GCP SDKs stubbed — runs offline);
+  Flutter model tests in `mobile/test/farmer_profile_test.dart`. No widget/integration tests yet.
+- **No CI/CD**: Deployment is fully manual.
+- **`ProfileService.stream()`** defined but never used in the app.
+- **`just_audio` data URI on web**: Very long TTS responses may exhaust memory when encoded as a
+  data URI. Consider a streaming or chunked approach for long audio.
 
 ---
 
 ## Deploy Commands
-```bash
-# Backend
-cd backend
-gcloud run deploy agrilens-backend --source . --region asia-south1 \
-  --allow-unauthenticated \
-  --set-env-vars GCS_BUCKET=agrilens-all,GCP_PROJECT=agrilens-498715,ALLOWED_ORIGINS=https://YOUR_FIREBASE_URL \
-  --service-account agrilens-scraper@agrilens-498715.iam.gserviceaccount.com
 
-# Voicebot
+### Backend (Cloud Run)
+```bash
 cd services/voicebot
-gcloud run deploy agrilens-voicebot --source . --region asia-south1 \
+gcloud run deploy agrilens-voicebot \
+  --source . \
+  --region asia-south1 \
+  --project agrilens-498715 \
   --allow-unauthenticated \
-  --set-env-vars GCS_BUCKET=agrilens-all,GCP_PROJECT=agrilens-498715,GEMINI_API_KEY=YOUR_KEY \
-  --service-account agrilens-scraper@agrilens-498715.iam.gserviceaccount.com
+  --memory 1Gi \
+  --set-env-vars "GCS_BUCKET=agrilens-all,GCP_PROJECT=agrilens-498715,ALERT_EMAIL=ee25b126@smail.iitm.ac.in"
+```
+
+### Frontend (Firebase Hosting)
+```bash
+cd mobile
+flutter pub get
+flutter build web --release --no-wasm-dry-run
+cd ..
+firebase deploy --only hosting,firestore:rules
 ```
 
 ---
 
-## Known Issues / Gotchas
-1. `advisory_handler.py` in voicebot is OLD — superseded by `llm.py` + `data_sources.py`. Don't edit it.
-2. `scraper.py` in agromet_scraper is NOT used by GitHub Actions — `main.py` is. Both exist.
-3. `frontend/src/legacy/` has V1 of the app (full form UI) — keep for reference, don't delete.
-4. Farmer memory has NO TTL in pilot phase — permanent storage for research analysis.
-5. `/predict` endpoint is stubbed — wire in real ML from `ml/src/inference/predictor.py` when ready.
-6. Weather (`/weather`) and market (`/market`) endpoints are stubs — connect IMD + Agmarknet later.
-7. Firebase Hosting not set up yet — frontend only runs locally. Firebase init was in progress.
-8. Old workspace GCP project (`active-guild-497608-d3`) — should stop old Cloud Scheduler to avoid billing.
-9. Domain bought on old workspace account — transfer it before closing that account.
-10. `extractor.py` manifest format: each entry is a dict `{"blob": "...", "sha256": "..."}` — `entries[-1]["blob"]` is CORRECT.
+## Environment Variables (Backend)
+
+| Variable | Default | Notes |
+|---|---|---|
+| `GCS_BUCKET` | `agrilens-all` | GCS bucket name |
+| `GCP_PROJECT` | `agrilens-498715` | GCP project for Vertex AI |
+| `ALERT_EMAIL` | `ee25b126@smail.iitm.ac.in` | Appears in DELETION ALERT log entries |
+| `GEMINI_API_KEY` | (none) | If set: API key auth. Else: Vertex AI workload identity (used on Cloud Run) |
+| `ALLOWED_ORIGINS` | Firebase URLs + localhost | CORS allow list |
+| `FIREBASE_PROJECT` | `agrilens-498715` | Firebase project whose ID tokens are accepted (token audience) |
+| `REQUIRE_AUTH` | `1` | Set to `0` ONLY for local dev — disables Firebase token verification |
+| `PORT` | `8080` | uvicorn port |
 
 ---
 
-## Next Steps (Pending)
-- [ ] Finish Firebase Hosting setup (`firebase init hosting` → connect GitHub → auto-deploy)
-- [ ] Update CORS on backend after Firebase URL is known
-- [ ] Wire real ML predictor into `/predict` endpoint
-- [ ] Connect IMD weather API to `/weather` endpoint
-- [ ] Connect Agmarknet to `/market` endpoint
-- [ ] Set up Cloud Scheduler in new GCP project for scraper (currently only GitHub Actions)
-- [ ] Add Firebase Auth for real farmer IDs
-- [ ] Migrate farmer memory from GCS to Firestore when scaling
-- [ ] Add Tirupathur district (verify PDF filename spelling on TNAU/IMD first)
-- [ ] Transfer domain from old workspace account
+## Team
+
+- **Shreya Ashok** — lead developer, IIT Madras (shreya@agrilens.org / ee25b126@smail.iitm.ac.in)
+- Research conducted for TDU / IIT Madras ethics review
+- Consent form pending TDU approval before real data collection begins

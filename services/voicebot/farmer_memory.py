@@ -20,6 +20,8 @@ import os
 from datetime import datetime, timezone
 from typing import Optional
 
+from deidentify import deidentify_text
+
 from google import genai
 from google.cloud import storage
 from google.genai import types
@@ -35,11 +37,14 @@ MAX_SNIPPETS = 200
 
 _EMPTY_PROFILE = {
     "name":             None,
+    "village":          None,
+    "taluk":            None,
     "district":         "Vellore",
     "language":         "ta",
     "farm_size_acres":  None,
     "soil_type":        None,
-    "crops_sown":       [],   # populated from onboarding screen 4
+    "crops_sown":       [],
+    "livestock":        [],
 }
 
 
@@ -99,6 +104,80 @@ def upsert_profile(farmer_id: str, **updates) -> None:
     raw.setdefault("snippets", [])
     raw["profile"].update({k: v for k, v in updates.items() if v is not None})
     _save_raw(farmer_id, raw)
+
+
+def store_audio(farmer_id: str, wav_bytes: bytes, session_id: str) -> None:
+    """
+    Store a de-identified WAV file in GCS.
+
+    Path: gs://{GCS_BUCKET}/farmers/{farmer_id}/audio/YYYY-MM-DD/{session_id}.wav
+
+    Runs in a background task; failures are logged and swallowed.
+    Only call this with output from audio_deidentify.deidentify_audio() —
+    never store raw audio.
+    """
+    if not wav_bytes:
+        log.warning("store_audio called with empty bytes for %s — skipping", farmer_id)
+        return
+    try:
+        date_str  = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        blob_path = f"farmers/{farmer_id}/audio/{date_str}/{session_id}.wav"
+
+        client = storage.Client()
+        bucket = client.bucket(GCS_BUCKET)
+        bucket.blob(blob_path).upload_from_string(wav_bytes, content_type="audio/wav")
+
+        size_kb = len(wav_bytes) / 1024
+        log.info("Stored de-identified audio for %s at %s (%.1f KB)", farmer_id, blob_path, size_kb)
+    except Exception as exc:
+        log.error("store_audio failed for %s: %s", farmer_id, exc)
+
+
+def store_transcript(farmer_id: str, query: str, response: str) -> None:
+    """
+    De-identify a conversation turn and append it to the farmer's transcript log.
+
+    Storage path: gs://{GCS_BUCKET}/farmers/{farmer_id}/transcripts/YYYY-MM-DD.jsonl
+
+    Each line is a JSON object:
+      {ts, query_deidentified, response_deidentified, fully_deidentified}
+
+    Runs in a background task; failures are logged and swallowed.
+    """
+    try:
+        query_clean,    q_ok = deidentify_text(query)
+        response_clean, r_ok = deidentify_text(response)
+
+        record = {
+            "ts":                   datetime.now(timezone.utc).isoformat(),
+            "query_deidentified":   query_clean,
+            "response_deidentified": response_clean,
+            "fully_deidentified":   q_ok and r_ok,
+        }
+        line = json.dumps(record, ensure_ascii=False)
+
+        date_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        blob_path = f"farmers/{farmer_id}/transcripts/{date_str}.jsonl"
+
+        client = storage.Client()
+        bucket = client.bucket(GCS_BUCKET)
+        blob   = bucket.blob(blob_path)
+
+        # Append by downloading existing content, appending, re-uploading.
+        # For the pilot scale this is fine; swap to GCS compose or Firestore at scale.
+        existing = ""
+        if blob.exists():
+            existing = blob.download_as_text()
+
+        blob.upload_from_string(
+            existing + line + "\n",
+            content_type="application/x-ndjson",
+        )
+        log.info(
+            "Transcript stored for %s (fully_deidentified=%s)", farmer_id, q_ok and r_ok
+        )
+    except Exception as exc:
+        log.error("store_transcript failed for %s: %s", farmer_id, exc)
 
 
 def add_snippet(
@@ -200,9 +279,15 @@ def format_for_prompt(context: dict) -> str:
 
     if profile.get("name"):
         lines.append(f"Farmer name: {profile['name']}")
+    location_parts = [x for x in [profile.get("village"), profile.get("taluk"), "Vellore district"] if x]
+    if location_parts:
+        lines.append(f"Location: {', '.join(location_parts)}, Tamil Nadu")
     crops = profile.get("crops_sown") or []
     if crops:
         lines.append(f"Crops currently sown: {', '.join(crops)}")
+    livestock = profile.get("livestock") or []
+    if livestock:
+        lines.append(f"Livestock reared: {', '.join(livestock)}")
     if profile.get("farm_size_acres"):
         lines.append(f"Farm size: {profile['farm_size_acres']} acres")
     if profile.get("soil_type"):
@@ -222,6 +307,23 @@ def format_for_prompt(context: dict) -> str:
                 lines.append(f"  • {age}{crop_tag}: {s['text']}")
             except (KeyError, ValueError):
                 pass
+
+    # Prompt to collect missing profile fields during early interactions only
+    # (avoid repeating the ask on every turn once the farmer has chatted a few times).
+    if len(snippets) < 3:
+        missing: list[str] = []
+        if not profile.get("name"):
+            missing.append("the farmer's name")
+        if not profile.get("crops_sown"):
+            missing.append("which crops they currently grow")
+        if not profile.get("farm_size_acres"):
+            missing.append("their farm size in acres")
+        if missing:
+            lines.append(
+                "\nPROFILE INCOMPLETE — if not already asked this session, naturally ask for: "
+                + ", ".join(missing)
+                + ". Weave it into the conversation; don't just list questions."
+            )
 
     if not lines:
         return ""
