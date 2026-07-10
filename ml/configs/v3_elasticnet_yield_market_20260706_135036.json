@@ -1,0 +1,46 @@
+{
+  "_HOW_TO_RUN": [
+    "1. Edit the fields below (name/description/data/model/target_template) to set up whatever you want to try next.",
+    "2. From the ml/ folder, run:  python3 run_experiment.py",
+    "   (with no argument it reads THIS file, ml/config.json, exactly as it currently is)",
+    "3. It prints CV R2 / RMSE / MAE per crop to the terminal as it trains.",
+    "4. It saves a timestamped COPY of this exact file to two places: configs/<name>_<timestamp>.json (flat history of every config you've ever tried) and runs/<timestamp>_<name>/config_used.json (sits next to that run's own models + training_results.json).",
+    "5. It appends one row PER CROP to results_log.csv -- the master append-only history (every setting used + every metric, forever).",
+    "6. To re-run an OLD config later without retyping it: python3 run_experiment.py configs/<name>_<timestamp>.json",
+    "7. There is no auto-generated report. When you want a clean, presentation-ready writeup of everything in results_log.csv so far, run by hand: python3 generate_report.py  (it sends the CSV to Gemini and saves reports/report_<timestamp>.md)."
+  ],
+  "_PRESETS": "ml/configs/preset_*.json are ready-made configs you can copy in here wholesale: preset_v0_rf_areashare.json (old train_v0.py), preset_v1_ridge_yield.json (old train_v1.py -- same as the defaults below), preset_v2_ridge_yield_market.json (v1 + market price features). train_v0.py/train_v1.py themselves are retired -- see VERSIONS.md.",
+  "_FIELD_REFERENCE": {
+    "name": "Short slug, used in filenames (run folder name, archived config name). No spaces -- use underscores.",
+    "description": "Free text. Shows up in results_log.csv and in the Gemini report. Explain what this run is testing and why.",
+    "data.label": "'yield' (default) -> target is {crop}_yield_kgha (kg per hectare). 'area_share' -> target is {crop}_share_pct (% of total cultivated area that year).",
+    "data.use_climate": "true/false. If false, the only feature is Year (sanity-check baseline).",
+    "data.presow_only": "true -> features are ONLY the trailing-12-month pre-sowing windows (presow_kharif_*, presow_rabi_*) -- the actionable, 'known before you plant' feature set. false -> also includes full-season kharif_/rabi_/annual_ columns (hindsight/ablation comparison only, NOT actionable at sowing time).",
+    "data.use_market": "true/false. If true, merges in pre-sowing market price features per crop (mean/last/trend/volatility). Two sources are combined automatically: market_analyzed_1966-2002.csv (annual harvest prices, lagged 1yr as pre-sowing proxy) + vellore_weekly_market.csv (weekly 2003+). The merge preserves the full training row count -- no longer a row-loss concern.",
+    "model.type": "'linear' | 'ridge' | 'lasso' | 'elasticnet' | 'svr' | 'knn' | 'random_forest' | 'gradient_boosting'. linear/ridge/lasso/elasticnet/svr/knn are auto-wrapped in a StandardScaler pipeline (they need scaled features); random_forest/gradient_boosting are not (tree splits don't care about scale).",
+    "model (linear)": "{ \"type\": \"linear\" }  -- plain OLS, no regularisation, no extra params. The baseline-of-baselines.",
+    "model (ridge)": "{ \"type\": \"ridge\", \"alpha\": <float> }  -- alpha is L2 regularisation strength (higher = more regularised). Default used so far: 1.0.",
+    "model (lasso)": "{ \"type\": \"lasso\", \"alpha\": <float> }  -- L1 regularisation; can zero out useless features entirely (handy with few rows + many market columns).",
+    "model (elasticnet)": "{ \"type\": \"elasticnet\", \"alpha\": <float>, \"l1_ratio\": <float 0-1> }  -- blend of L1 (lasso) and L2 (ridge); l1_ratio=1 is pure lasso, 0 is pure ridge.",
+    "model (svr)": "{ \"type\": \"svr\", \"kernel\": \"linear\"|\"rbf\"|\"poly\", \"C\": <float>, \"epsilon\": <float> }  -- support vector regression. PRUNED DEFAULTS if you omit a key: kernel=linear (not rbf -- rbf's extra flexibility is the main overfit risk at ~28 rows), C=0.5, epsilon=0.1. Set kernel:'rbf' explicitly if you want to test that flexibility anyway.",
+    "model (knn)": "{ \"type\": \"knn\", \"n_neighbors\": <int> }  -- predicts the average of the k nearest training years. Default n_neighbors=5. Simple, no real assumptions, exploratory at this row count.",
+    "model (random_forest)": "{ \"type\": \"random_forest\", \"n_estimators\": <int>, \"max_depth\": <int>, \"min_samples_leaf\": <int>, \"max_features\": \"sqrt\"|\"log2\"|<float>, \"random_state\": <int> }  -- any RandomForestRegressor(**kwargs) parameter works, passed through directly. PRUNED DEFAULTS if you omit a key: n_estimators=200, max_depth=4, min_samples_leaf=3, max_features='sqrt' -- sklearn's own default (max_depth=None) grows trees until every leaf is pure, which is memorization at ~28 rows.",
+    "model (gradient_boosting)": "{ \"type\": \"gradient_boosting\", \"n_estimators\": <int>, \"max_depth\": <int>, \"learning_rate\": <float>, \"random_state\": <int> }  -- any GradientBoostingRegressor(**kwargs) parameter, passed through directly. PRUNED DEFAULTS if you omit a key: n_estimators=100, max_depth=3, learning_rate=0.05, subsample=0.8. Boosted trees still tend to overfit fast on ~28 rows even pruned -- watch cv_r2_std.",
+    "_pruning_note": "random_forest, gradient_boosting, and svr all have conservative fallback hyperparameters baked into trainer.py (_CONSERVATIVE_DEFAULTS) used for any key you don't explicitly set here -- so '{\"type\": \"random_forest\"}' alone is already pruned, not sklearn's wide-open defaults. Set any key explicitly in this config to override that default, including loosening it on purpose.",
+    "target_template": "Format string with {crop} placeholder, must match data.label: '{crop}_yield_kgha' for label='yield', '{crop}_share_pct' for label='area_share'.",
+    "label_unit": "Optional. Free text shown in results_log.csv (e.g. 'kg/ha', 'pct_points'). Defaults automatically based on data.label if omitted."
+  },
+  "name": "v3_elasticnet_yield_market",
+  "description": "Elastic Net Regression, yield (kg/ha) label, presow-only climate features + market price features. Historical 1966-2002 CSV merged with weekly 2003+ data so training rows are preserved.",
+  "data": {
+    "label": "yield",
+    "use_climate": true,
+    "use_market": true,
+    "presow_only": true
+  },
+  "model": {
+    "type": "elasticnet"
+  },
+  "target_template": "{crop}_yield_kgha",
+  "label_unit": "kg/ha"
+}

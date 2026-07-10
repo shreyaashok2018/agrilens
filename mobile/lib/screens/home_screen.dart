@@ -6,6 +6,7 @@ import 'package:flutter_spinkit/flutter_spinkit.dart';
 import '../models/farmer_profile.dart';
 import '../services/api_service.dart';
 import '../services/audio_service.dart';
+import '../services/app_events.dart';
 
 enum _State { idle, recording, thinking }
 
@@ -18,6 +19,7 @@ class ChatMessage {
   final bool isUser;
   final bool isError;   // STT failure or similar — rendered with a retry chip
   Uint8List? ttsBytes;  // cached TTS audio so the bubble can be replayed
+  String ttsMime = 'audio/mpeg'; // WAV from IndicTTS, MP3 from Google
 
   ChatMessage({
     required this.text,
@@ -154,7 +156,12 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _playMessage(int index) async {
     final msg = _messages[index];
     try {
-      msg.ttsBytes ??= await _api.fetchTts(msg.text);
+      if (msg.ttsBytes == null) {
+        final tts =
+            await _api.fetchTts(msg.text, language: widget.profile.language);
+        msg.ttsBytes = tts.bytes;
+        msg.ttsMime = tts.mime;
+      }
     } catch (_) {
       return; // TTS fetch failure is non-fatal — text is still visible
     }
@@ -163,7 +170,7 @@ class _HomeScreenState extends State<HomeScreen> {
     await _stopSpeaking();
     setState(() => _speakingIndex = index);
     try {
-      await _audio.playTtsAudio(msg.ttsBytes!);
+      await _audio.playTtsAudio(msg.ttsBytes!, mimeType: msg.ttsMime);
     } catch (_) {
       // Browser blocked autoplay (NotAllowedError) or playback failed.
     } finally {
@@ -217,7 +224,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (_recordSeconds >= kMaxRecordSeconds) _finishRecording();
       });
     } catch (e) {
-      setState(() { _state = _State.idle; _error = _friendlyError(e); });
+      setState(() { _state = _State.idle; _error = _friendlyError(e, micStage: true); });
     }
   }
 
@@ -225,13 +232,21 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_state != _State.recording) return;
     _recordTimer?.cancel();
     _recordTimer = null;
+    AppEvents.log('recording', ms: _recordSeconds * 1000);
     setState(() => _state = _State.thinking);
+    final t0 = DateTime.now();
     try {
       final bytes = await _audio.stopRecording();
       final resp  = await _api.sendVoice(bytes, _audio.mimeType,
           language: widget.profile.language);
+      // Client-perceived latency vs server total_ms = network overhead
+      AppEvents.log('voice_turn',
+          ms: DateTime.now().difference(t0).inMilliseconds,
+          tag: resp.sttError ? 'stt_error' : 'ok');
       await _handleResponse(resp);
     } catch (e) {
+      AppEvents.log('voice_turn',
+          ms: DateTime.now().difference(t0).inMilliseconds, tag: 'error');
       setState(() { _state = _State.idle; _error = _friendlyError(e); });
     }
   }
@@ -249,24 +264,52 @@ class _HomeScreenState extends State<HomeScreen> {
       _error = null;
     });
     _scrollToBottom();
+    final t0 = DateTime.now();
     try {
-      final resp = await _api.sendText(text);
+      final resp =
+          await _api.sendText(text, language: widget.profile.language);
+      AppEvents.log('text_turn',
+          ms: DateTime.now().difference(t0).inMilliseconds, tag: 'ok');
       await _handleResponse(resp);
     } catch (e) {
+      AppEvents.log('text_turn',
+          ms: DateTime.now().difference(t0).inMilliseconds, tag: 'error');
       setState(() { _state = _State.idle; _error = _friendlyError(e); });
     }
   }
 
-  String _friendlyError(Object e) {
-    final msg = e.toString();
-    if (msg.contains('permission')) {
+  /// Turns an exception into a farmer-readable message. [micStage] is true
+  /// when the error happened while starting the mic (permission/device
+  /// problems) rather than while talking to the server.
+  String _friendlyError(Object e, {bool micStage = false}) {
+    final raw = e.toString();
+    final msg = raw.toLowerCase();
+    // Chrome throws "NotAllowedError: Permission denied" — match variants
+    // case-insensitively.
+    if (msg.contains('permission') ||
+        msg.contains('notallowed') ||
+        msg.contains('notfounderror')) {
       return _isTamil
-          ? 'மைக் அனுமதி தேவை — உலாவியில் அனுமதிக்கவும்.'
-          : 'Microphone permission needed — please allow it in your browser.';
+          ? 'மைக் அனுமதி தேவை — உலாவியின் மேல்பட்டியில் மைக்கை அனுமதிக்கவும்.'
+          : 'Microphone permission needed — allow the mic in your browser\'s address bar.';
     }
-    return _isTamil
-        ? 'இணைப்பு பிழை. மீண்டும் முயற்சிக்கவும்.'
-        : 'Connection problem. Please try again.';
+    if (micStage) {
+      return (_isTamil
+              ? 'மைக்கை தொடங்க முடியவில்லை. '
+              : 'Could not start the microphone. ') +
+          _shortDetail(raw);
+    }
+    return (_isTamil
+            ? 'இணைப்பு பிழை. மீண்டும் முயற்சிக்கவும். '
+            : 'Connection problem. Please try again. ') +
+        _shortDetail(raw);
+  }
+
+  /// Short technical hint (e.g. "Voice API 401") so failures are diagnosable
+  /// during the pilot without opening browser devtools.
+  String _shortDetail(String raw) {
+    final cleaned = raw.replaceFirst('Exception: ', '');
+    return '(${cleaned.length > 60 ? '${cleaned.substring(0, 60)}…' : cleaned})';
   }
 
   // ── Build ──────────────────────────────────────────────────────────────────
@@ -382,9 +425,19 @@ class _HomeScreenState extends State<HomeScreen> {
           isSpeaking: _speakingIndex == i,
           onSpeakerTap: _messages[i].isUser
               ? null
-              : () => _speakingIndex == i ? _stopSpeaking() : _playMessage(i),
+              : () {
+                  if (_speakingIndex == i) {
+                    _stopSpeaking();
+                  } else {
+                    AppEvents.log('tts_replay');   // farmer replays = signal audio was missed
+                    _playMessage(i);
+                  }
+                },
           onRetry: _messages[i].isError && _state == _State.idle
-              ? _startRecording
+              ? () {
+                  AppEvents.log('stt_retry_tap');
+                  _startRecording();
+                }
               : null,
           retryLabel: _isTamil ? 'மீண்டும் முயற்சி' : 'Try again',
         );

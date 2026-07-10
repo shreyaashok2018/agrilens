@@ -18,6 +18,7 @@ Set REQUIRE_AUTH=0 only for local development.
 
 import logging
 import os
+import time
 import uuid
 from datetime import datetime, timezone
 
@@ -43,12 +44,23 @@ from audio_deidentify import deidentify_audio
 from farmer_memory import (
     extract_and_store_facts,
     format_for_prompt,
+    invalidate_farmer_cache,
     load_context,
     store_audio,
     store_transcript,
     upsert_profile,
 )
-from llm import generate_response
+from data_sources import build_prefetch_context, get_advisory_bundle
+from dataclasses import dataclass
+
+from llm import active_model_name, generate_response
+from metrics_log import (
+    APP_ENV,
+    farmer_hash,
+    is_demo_phone,
+    record as record_metrics,
+    record_batch as record_metrics_batch,
+)
 from session import store
 
 from stt import transcribe_audio
@@ -80,6 +92,9 @@ ALLOWED_ORIGINS = os.environ.get(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
+    # `flutter run -d chrome` serves on a random localhost port each run —
+    # allow any localhost port so local dev isn't blocked by CORS.
+    allow_origin_regex=r"http://localhost:\d+",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -97,14 +112,39 @@ app.add_middleware(
 _token_verifier = google_auth_requests.Request()
 
 
-def verify_uid(authorization: str = Header(default="")) -> str:
-    """FastAPI dependency: returns the authenticated Firebase uid.
+@dataclass(frozen=True)
+class AuthContext:
+    """Verified identity of the caller.
+
+    phone is the token's verified phone number — used ONLY to route team
+    testers' metrics to demo (see metrics_log.DEMO_PHONE_NUMBERS); it is
+    never stored.
+    """
+    uid: str
+    phone: str = ""
+
+    @property
+    def is_demo(self) -> bool:
+        # Team phone numbers are demo. So is any authenticated user WITHOUT
+        # a phone number: real farmers can only log in via phone OTP, so a
+        # phoneless token is an anonymous test login (e.g. the smoke test).
+        return is_demo_phone(self.phone) or (bool(self.uid) and not self.phone)
+
+    @property
+    def data_env(self) -> str:
+        """Where this caller's data lives in GCS: farmers/{data_env}/…,
+        metrics/{data_env}/…. Team testers are demo even in production."""
+        return "demo" if self.is_demo else APP_ENV
+
+
+def verify_uid(authorization: str = Header(default="")) -> AuthContext:
+    """FastAPI dependency: returns the authenticated caller's identity.
 
     Raises 401 if the token is missing, invalid, or expired.
-    Returns "" when REQUIRE_AUTH=0 (local development bypass).
+    Returns an empty AuthContext when REQUIRE_AUTH=0 (local dev bypass).
     """
     if not REQUIRE_AUTH:
-        return ""
+        return AuthContext(uid="")
     if not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Missing bearer token")
     try:
@@ -116,7 +156,7 @@ def verify_uid(authorization: str = Header(default="")) -> str:
     uid = (claims or {}).get("sub", "")
     if not uid:
         raise HTTPException(status_code=401, detail="Token has no uid")
-    return uid
+    return AuthContext(uid=uid, phone=(claims or {}).get("phone_number", ""))
 
 
 def _authorized_farmer_id(requested: str, uid: str) -> str:
@@ -149,6 +189,7 @@ def _background_audio_pipeline(
     session_id: str,
     query: str,
     response_text: str,
+    env: str,
 ) -> None:
     """
     Runs after the voice response is sent. Does three things:
@@ -160,14 +201,14 @@ def _background_audio_pipeline(
     # Audio de-identification + storage
     anon_wav, ok = deidentify_audio(audio_bytes)
     if ok and anon_wav:
-        store_audio(farmer_id, anon_wav, session_id)
+        store_audio(farmer_id, anon_wav, session_id, env=env)
     else:
         log.warning("[%s] Audio de-identification failed; audio not stored", session_id)
 
     # Transcript de-identification + storage (only if there was a real query)
     if query:
-        store_transcript(farmer_id, query, response_text)
-        extract_and_store_facts(farmer_id, query, response_text)
+        store_transcript(farmer_id, query, response_text, env=env)
+        extract_and_store_facts(farmer_id, query, response_text, env=env)
 
 
 @app.post("/voice")
@@ -178,7 +219,7 @@ async def voice(
     session_id: str        = Form("",     description="Conversation session UUID"),
     farmer_id:  str        = Form("",     description="Farmer Firebase UID"),
     language:   str        = Form("ta",   description="Farmer's language preference: ta or en"),
-    uid:        str        = Depends(verify_uid),
+    auth:       AuthContext = Depends(verify_uid),
 ):
     """
     Full voice pipeline:
@@ -193,7 +234,8 @@ async def voice(
     de-identified audio is still stored (the acoustic data has research value even
     without a transcript).
     """
-    farmer_id = _authorized_farmer_id(farmer_id, uid)
+    farmer_id = _authorized_farmer_id(farmer_id, auth.uid)
+    env       = auth.data_env
 
     if not session_id:
         session_id = str(uuid.uuid4())
@@ -204,11 +246,14 @@ async def voice(
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="Empty audio payload")
 
+    t_start = time.perf_counter()
+
     # ── STT ──────────────────────────────────────────────────────────────────
     # STT and the LLM are slow, blocking network calls. Run them in a worker
     # thread (run_in_threadpool) so this async endpoint doesn't freeze the
     # event loop — otherwise one farmer's request would stall everyone else's.
-    query = await run_in_threadpool(transcribe_audio, audio_bytes)
+    query = await run_in_threadpool(transcribe_audio, audio_bytes, None, language)
+    stt_ms = int((time.perf_counter() - t_start) * 1000)
     stt_ok = bool(query and query.strip())
     log.info("[%s] STT %s → %r", session_id, "OK" if stt_ok else "FAILED", (query or "")[:80])
 
@@ -217,10 +262,18 @@ async def voice(
         if farmer_id:
             # De-identify + store audio even when STT failed — acoustic data is still useful
             background_tasks.add_task(
-                lambda: (lambda anon, ok: store_audio(farmer_id, anon, session_id) if ok else None)(
+                lambda: (lambda anon, ok: store_audio(
+                    farmer_id, anon, session_id, env=env) if ok else None)(
                     *deidentify_audio(audio_bytes)
                 )
             )
+        # STT failure rate is itself a paper-relevant statistic — record it.
+        background_tasks.add_task(
+            record_metrics, "voice",
+            session_id=session_id, farmer=farmer_hash(farmer_id),
+            language=language, audio_bytes_in=len(audio_bytes),
+            stt_ms=stt_ms, stt_failed=True,
+        )
         error_msg = _STT_FAIL_TA if language == "ta" else _STT_FAIL_EN
         return {
             "transcript": "",
@@ -229,31 +282,60 @@ async def voice(
             "stt_error":  True,
         }
 
-    # ── Farmer context ────────────────────────────────────────────────────────
+    # ── Farmer context + pre-loaded advisory/weather ─────────────────────────
+    # load_context() uses a 60s in-memory cache — no GCS read on every turn.
+    # build_prefetch_context() embeds weather + per-crop advisories directly into
+    # the system prompt so Gemini's first reply doesn't need any tool calls.
     farmer_context = ""
     if farmer_id:
-        ctx = await run_in_threadpool(load_context, farmer_id)
-        farmer_context = format_for_prompt(ctx)
+        ctx = await run_in_threadpool(load_context, farmer_id, env)
+        profile = ctx.get("profile", {})
+        crops     = profile.get("crops_sown", []) or []
+        livestock = profile.get("livestock", []) or []
+        prefetch  = await run_in_threadpool(build_prefetch_context, crops, livestock)
+        farmer_context = format_for_prompt(ctx) + prefetch
 
     # ── LLM ──────────────────────────────────────────────────────────────────
+    t_llm         = time.perf_counter()
     session       = store.get_or_create(session_id)
     response_text = await run_in_threadpool(
-        generate_response, query, session, farmer_context
+        generate_response, query, session, farmer_context, language
     )
+    llm_ms = int((time.perf_counter() - t_llm) * 1000)
     log.info("[%s] LLM → %r", session_id, response_text[:80])
 
     # ── Background: audio de-id, transcript de-id, fact extraction ───────────
     if farmer_id:
         background_tasks.add_task(
             _background_audio_pipeline,
-            farmer_id, audio_bytes, session_id, query, response_text,
+            farmer_id, audio_bytes, session_id, query, response_text, env,
         )
 
+    # ── Technical metrics — one JSONL line per turn, for the research paper ──
+    total_ms = int((time.perf_counter() - t_start) * 1000)
+    timings  = {"stt_ms": stt_ms, "llm_ms": llm_ms, "total_ms": total_ms}
+    stats    = dict(session.last_stats)
+    background_tasks.add_task(
+        record_metrics, "voice", force_demo=auth.is_demo,
+        session_id=session_id, farmer=farmer_hash(farmer_id),
+        language=language, audio_bytes_in=len(audio_bytes),
+        query_chars=len(query), response_chars=len(response_text),
+        **timings, **stats,
+    )
+
+    response.headers["X-Model"] = active_model_name()
     return {
         "transcript": query,
         "response":   response_text,
         "session_id": session_id,
         "stt_error":  False,
+        "model":      active_model_name(),
+        # Stage timings + token usage — the eval harness logs these per case.
+        "timings_ms": timings,
+        "usage": {"input_tokens":  stats.get("input_tokens", 0),
+                  "output_tokens": stats.get("output_tokens", 0),
+                  "tool_rounds":   stats.get("tool_rounds", 0),
+                  "tools_called":  stats.get("tools_called", [])},
     }
 
 
@@ -263,10 +345,14 @@ class TextRequest(BaseModel):
     query:      str
     session_id: str = ""
     farmer_id:  str = ""
+    language:   str = "ta"
 
 class TextResponse(BaseModel):
     response:   str
     session_id: str
+    model:      str = ""    # which VOICEBOT_MODEL produced this — logged by the eval harness
+    timings_ms: dict = {}   # stage latencies (llm, total) for eval stats
+    usage:      dict = {}   # token counts + tool usage for eval cost calculation
 
 
 @app.post("/text", response_model=TextResponse)
@@ -274,53 +360,88 @@ def text(
     req: TextRequest,
     background_tasks: BackgroundTasks,
     response: Response,
-    uid: str = Depends(verify_uid),
+    auth: AuthContext = Depends(verify_uid),
 ):
     """
     Text-only pipeline for development and testing.
     Accepts a query string, returns a Tamil text response.
     """
-    farmer_id  = _authorized_farmer_id(req.farmer_id, uid)
+    farmer_id  = _authorized_farmer_id(req.farmer_id, auth.uid)
+    env        = auth.data_env
     session_id = req.session_id or str(uuid.uuid4())
     response.headers["X-Session-ID"] = session_id
 
     farmer_context = ""
     if farmer_id:
-        ctx = load_context(farmer_id)
-        farmer_context = format_for_prompt(ctx)
+        ctx = load_context(farmer_id, env)
+        profile   = ctx.get("profile", {})
+        crops     = profile.get("crops_sown", []) or []
+        livestock = profile.get("livestock", []) or []
+        prefetch  = build_prefetch_context(crops, livestock)
+        farmer_context = format_for_prompt(ctx) + prefetch
 
+    t_llm     = time.perf_counter()
     session   = store.get_or_create(session_id)
-    llm_reply = generate_response(req.query, session, farmer_context=farmer_context)
+    llm_reply = generate_response(req.query, session, farmer_context=farmer_context,
+                                  language=req.language)
+    llm_ms    = int((time.perf_counter() - t_llm) * 1000)
 
     if farmer_id and req.query:
         background_tasks.add_task(
-            extract_and_store_facts, farmer_id, req.query, llm_reply
+            extract_and_store_facts, farmer_id, req.query, llm_reply, env
         )
         background_tasks.add_task(
-            store_transcript, farmer_id, req.query, llm_reply
+            store_transcript, farmer_id, req.query, llm_reply, env
         )
 
-    return TextResponse(response=llm_reply, session_id=session_id)
+    timings = {"llm_ms": llm_ms, "total_ms": llm_ms}
+    stats   = dict(session.last_stats)
+    background_tasks.add_task(
+        record_metrics, "text", force_demo=auth.is_demo,
+        session_id=session_id, farmer=farmer_hash(farmer_id),
+        language=req.language,
+        query_chars=len(req.query), response_chars=len(llm_reply),
+        **timings, **stats,
+    )
+
+    response.headers["X-Model"] = active_model_name()
+    return TextResponse(
+        response=llm_reply, session_id=session_id, model=active_model_name(),
+        timings_ms=timings,
+        usage={"input_tokens":  stats.get("input_tokens", 0),
+               "output_tokens": stats.get("output_tokens", 0),
+               "tool_rounds":   stats.get("tool_rounds", 0),
+               "tools_called":  stats.get("tools_called", [])},
+    )
 
 
 # ── TTS endpoint — speak any Tamil text ──────────────────────────────────────
 
 class TTSRequest(BaseModel):
     text: str
+    language: str = "ta"
 
 @app.post("/tts")
-def tts(req: TTSRequest, uid: str = Depends(verify_uid)):
-    """Converts Tamil text to MP3 audio. Called by frontend after /text responses.
+def tts(req: TTSRequest, background_tasks: BackgroundTasks,
+        auth: AuthContext = Depends(verify_uid)):
+    """Converts text to speech in the farmer's language.
 
-    Requires a valid token (TTS costs money per character) but no farmer check —
-    the request carries no farmer data.
+    Requires a valid token (TTS can cost money per character) but no farmer
+    check — the request carries no farmer data.
     """
     if not req.text.strip():
         raise HTTPException(status_code=400, detail="Empty text")
-    audio = synthesize_speech(req.text)
+    t0 = time.perf_counter()
+    audio, mime, engine = synthesize_speech(req.text, language=req.language)
     if not audio:
         raise HTTPException(status_code=500, detail="TTS failed — check Cloud TTS API is enabled")
-    return Response(content=audio, media_type="audio/mpeg")
+
+    background_tasks.add_task(
+        record_metrics, "tts", force_demo=auth.is_demo,
+        engine=engine, language=req.language, text_chars=len(req.text),
+        tts_ms=int((time.perf_counter() - t0) * 1000), audio_bytes=len(audio),
+    )
+    return Response(content=audio, media_type=mime or "audio/mpeg")
 
 
 # ── Profile endpoint ──────────────────────────────────────────────────────────
@@ -331,26 +452,86 @@ class ProfileUpdate(BaseModel):
     village:          str | None = None
     taluk:            str | None = None
     farm_size_acres:  float | None = None
-    soil_type:        str | None = None
+    # List since the app allows multiple soils; a plain string is still
+    # accepted for backward compatibility with older app builds.
+    soil_type:        list[str] | str | None = None
     crops_sown:       list[str] | None = None
     livestock:        list[str] | None = None
     language:         str | None = None
 
 
 @app.post("/profile")
-def update_profile(req: ProfileUpdate, uid: str = Depends(verify_uid)):
+def update_profile(req: ProfileUpdate, auth: AuthContext = Depends(verify_uid)):
     """
     Called by the app after onboarding or profile edits.
     Stores the farmer's stable details so the voicebot can personalise responses.
     Synced whenever the farmer saves profile changes (name, village, crops, livestock, etc.)
     """
-    farmer_id = _authorized_farmer_id(req.farmer_id, uid)
+    farmer_id = _authorized_farmer_id(req.farmer_id, auth.uid)
     updates = req.model_dump(exclude={"farmer_id"}, exclude_none=True)
     if not updates:
         raise HTTPException(status_code=400, detail="No profile fields provided")
-    upsert_profile(farmer_id, **updates)
+    upsert_profile(farmer_id, env=auth.data_env, **updates)
+    invalidate_farmer_cache(farmer_id, auth.data_env)   # next voice turn re-fetches
     log.info("Profile updated for farmer %s: %s", farmer_id, list(updates.keys()))
     return {"status": "ok", "farmer_id": farmer_id, "updated_fields": list(updates.keys())}
+
+
+# ── App/UI events (research metrics — replaces Google Analytics) ─────────────
+
+class AppEvent(BaseModel):
+    """One UI event. Shape is deliberately rigid — a name and numbers only,
+    so no free text (and therefore no PII) can ever enter the metrics log."""
+    name: str            # e.g. "voice_turn", "tts_replay", "onboarding_done"
+    ms:   int | None = None   # a duration, when the event has one
+    n:    int | None = None   # a count, when the event has one
+    tag:  str | None = None   # short enum-like qualifier, e.g. "ok"|"stt_error"
+
+
+class AppEventBatch(BaseModel):
+    events: list[AppEvent]
+
+
+@app.post("/app_events")
+def app_events(batch: AppEventBatch, background_tasks: BackgroundTasks,
+               auth: AuthContext = Depends(verify_uid)):
+    """Batched UI telemetry from the app (flushed every ~30s / 20 events).
+    Lands in the same metrics/{env}/ JSONL as server metrics, so app and
+    server data analyse together and demo/prod separation applies equally.
+    """
+    if len(batch.events) > 50:
+        raise HTTPException(status_code=400, detail="Max 50 events per batch")
+
+    entries = [{
+        "farmer": farmer_hash(auth.uid),
+        "event":  e.name[:40],
+        **({"ms": e.ms} if e.ms is not None else {}),
+        **({"n": e.n} if e.n is not None else {}),
+        **({"tag": e.tag[:40]} if e.tag else {}),
+    } for e in batch.events]
+
+    background_tasks.add_task(
+        record_metrics_batch, "app", entries, auth.is_demo)
+    return {"status": "ok", "recorded": len(entries)}
+
+
+# ── Advisories (app's Advisories tab) ────────────────────────────────────────
+
+@app.get("/advisories")
+def advisories(auth: AuthContext = Depends(verify_uid)):
+    """
+    Aggregated live data for the Advisories tab:
+      weather        — Open-Meteo current + 5-day forecast with farming notes
+      market_prices  — today's mandi price for each of the farmer's crops
+      bulletin       — latest parsed agromet bulletin (crop + livestock advisories)
+      contacts       — verified helpline numbers (KVK Vellore, TNAU)
+    Everything is cached server-side (5–30 min), so this endpoint is cheap.
+    """
+    crops: list[str] = []
+    if auth.uid:
+        profile = load_context(auth.uid, auth.data_env).get("profile", {})
+        crops = profile.get("crops_sown", []) or []
+    return get_advisory_bundle(crops)
 
 
 # ── Delete account ────────────────────────────────────────────────────────────
@@ -359,16 +540,17 @@ class DeleteRequest(BaseModel):
     farmer_id: str
 
 
-def _move_gcs_folder(farmer_id: str) -> int:
+def _move_gcs_folder(farmer_id: str, env: str) -> int:
     """
-    Copy all blobs under farmers/{farmer_id}/ to deleted_farmers/{farmer_id}/,
-    then delete the originals. Returns the number of blobs moved.
+    Copy all blobs under farmers/{env}/{farmer_id}/ to
+    deleted_farmers/{env}/{farmer_id}/, then delete the originals.
+    Returns the number of blobs moved.
     """
     client = storage.Client()
     bucket = client.bucket(GCS_BUCKET)
 
-    src_prefix = f"farmers/{farmer_id}/"
-    dst_prefix = f"deleted_farmers/{farmer_id}/"
+    src_prefix = f"farmers/{env}/{farmer_id}/"
+    dst_prefix = f"deleted_farmers/{env}/{farmer_id}/"
 
     blobs = list(bucket.list_blobs(prefix=src_prefix))
     for blob in blobs:
@@ -392,7 +574,7 @@ def _send_deletion_alert(farmer_id: str, blobs_moved: int) -> None:
         "Farmer UID : %s\n"
         "Deleted at : %s\n"
         "GCS blobs  : %d files moved\n"
-        "GCS path   : gs://%s/deleted_farmers/%s/",
+        "GCS path   : gs://%s/deleted_farmers/*/%s/",
         farmer_id, ts, blobs_moved, GCS_BUCKET, farmer_id,
     )
 
@@ -401,7 +583,7 @@ def _send_deletion_alert(farmer_id: str, blobs_moved: int) -> None:
 def delete_account(
     req: DeleteRequest,
     background_tasks: BackgroundTasks,
-    uid: str = Depends(verify_uid),
+    auth: AuthContext = Depends(verify_uid),
 ):
     """
     Called by the Flutter app when a farmer taps 'Delete Account'.
@@ -413,12 +595,14 @@ def delete_account(
     Firebase Auth deletion and Firestore document removal are done client-side.
     The farmer's UID is no longer valid after this; re-registration creates a new UID.
     """
-    farmer_id = _authorized_farmer_id(req.farmer_id, uid)
+    farmer_id = _authorized_farmer_id(req.farmer_id, auth.uid)
     if not farmer_id:
         raise HTTPException(status_code=400, detail="farmer_id required")
 
+    invalidate_farmer_cache(farmer_id, auth.data_env)  # drop cached context now
+
     try:
-        blobs_moved = _move_gcs_folder(farmer_id)
+        blobs_moved = _move_gcs_folder(farmer_id, auth.data_env)
     except Exception as exc:
         log.error("GCS move failed for %s: %s", farmer_id, exc)
         # Don't block the deletion — the client will still remove Firebase Auth + Firestore.

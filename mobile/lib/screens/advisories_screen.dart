@@ -1,55 +1,109 @@
 import 'package:flutter/material.dart';
-import '../models/farmer_profile.dart';
 
-/// Advisories & Predictions screen.
-/// Shows agromet bulletins, seasonal calendar, and Vellore crop stats.
-/// All content is bilingual, switching on profile.language.
-class AdvisoriesScreen extends StatelessWidget {
+import '../models/farmer_profile.dart';
+import '../services/api_service.dart';
+import '../services/app_events.dart';
+
+/// Advisories tab — live data only, no hardcoded advice.
+///
+/// Everything shown here comes from the voicebot's GET /advisories bundle:
+///   • weather   — Open-Meteo current conditions + 5-day forecast
+///   • bulletin  — latest parsed govt agromet bulletin for Vellore
+///   • contacts  — verified helpline numbers (KVK Vellore, TNAU)
+/// The only client-side content is the season banner, which is computed
+/// from the calendar date.
+class AdvisoriesScreen extends StatefulWidget {
   final FarmerProfile profile;
   const AdvisoriesScreen({super.key, required this.profile});
 
-  bool get _ta => profile.language == 'ta';
+  @override
+  State<AdvisoriesScreen> createState() => _AdvisoriesScreenState();
+}
 
-  // Current season based on calendar month (Tamil Nadu cropping calendar).
-  // Rabi wraps around the new year (Oct–Feb), so it needs an OR — the old
-  // `m >= 10 && m <= 1` could never be true and Jan/Feb showed "Summer".
+class _AdvisoriesScreenState extends State<AdvisoriesScreen> {
+  late Future<Map<String, dynamic>> _future;
+
+  bool get _ta => widget.profile.language == 'ta';
+
+  @override
+  void initState() {
+    super.initState();
+    _future = ApiService().fetchAdvisories();
+  }
+
+  Future<void> _refresh() async {
+    AppEvents.log('advisories_refresh');
+    setState(() => _future = ApiService().fetchAdvisories());
+    await _future;
+  }
+
+  // Current season from the Tamil Nadu cropping calendar. Rabi wraps the
+  // new year (Oct–Feb), hence the OR.
   _Season get _season {
     final m = DateTime.now().month;
-    if (m >= 6 && m <= 9)  return _Season.kharif;   // SW Monsoon (Jun–Sep)
-    if (m >= 10 || m <= 2) return _Season.rabi;     // NE Monsoon / Rabi (Oct–Feb)
-    return _Season.summer;                          // Zaid / Summer (Mar–May)
+    if (m >= 6 && m <= 9) return _Season.kharif;
+    if (m >= 10 || m <= 2) return _Season.rabi;
+    return _Season.summer;
   }
 
   @override
   Widget build(BuildContext context) {
     final green = Theme.of(context).colorScheme.primary;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _seasonBanner(green),
-          const SizedBox(height: 16),
-          _agriAdvisory(green),
-          const SizedBox(height: 16),
-          _cropCalendar(green),
-          const SizedBox(height: 16),
-          _velloreStats(green),
-          const SizedBox(height: 16),
-          _livestockTips(green),
-        ],
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: FutureBuilder<Map<String, dynamic>>(
+        future: _future,
+        builder: (ctx, snap) {
+          final children = <Widget>[
+            _seasonBanner(green),
+            const SizedBox(height: 16),
+          ];
+
+          if (snap.connectionState == ConnectionState.waiting) {
+            children.add(const Padding(
+              padding: EdgeInsets.symmetric(vertical: 48),
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            ));
+          } else if (snap.hasError) {
+            children.add(_errorCard(green));
+          } else {
+            final data = snap.data ?? {};
+            final weather = (data['weather'] as Map<String, dynamic>?) ?? {};
+            final prices = (data['market_prices'] as List?) ?? [];
+            final bulletin = (data['bulletin'] as Map<String, dynamic>?) ?? {};
+            final contacts = (data['contacts'] as Map<String, dynamic>?) ?? {};
+
+            children.addAll([
+              _weatherCard(weather, green),
+              const SizedBox(height: 16),
+              if (prices.isNotEmpty) ...[
+                _marketCard(prices, green),
+                const SizedBox(height: 16),
+              ],
+              _bulletinCard(bulletin, green),
+              const SizedBox(height: 16),
+              _contactsCard(contacts, green),
+            ]);
+          }
+
+          return SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: children,
+            ),
+          );
+        },
       ),
     );
   }
 
-  // ── Season banner ──────────────────────────────────────────────────────────
+  // ── Season banner (computed from date) ─────────────────────────────────────
 
   Widget _seasonBanner(Color green) {
     final s = _season;
-    final seasonLabel = _ta ? s.labelTa : s.labelEn;
-    final seasonDesc  = _ta ? s.descTa  : s.descEn;
-
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -73,188 +127,467 @@ class AdvisoriesScreen extends StatelessWidget {
             ),
           ]),
           const SizedBox(height: 4),
-          Text(seasonLabel,
+          Text(_ta ? s.labelTa : s.labelEn,
               style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold)),
+                  color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
           const SizedBox(height: 4),
-          Text(seasonDesc,
+          Text(_ta ? s.descTa : s.descEn,
               style: const TextStyle(color: Colors.white70, fontSize: 13)),
         ],
       ),
     );
   }
 
-  // ── Agromet advisory ──────────────────────────────────────────────────────
+  // ── Live weather ────────────────────────────────────────────────────────────
 
-  Widget _agriAdvisory(Color green) {
-    final s = _season;
+  Widget _weatherCard(Map<String, dynamic> weather, Color green) {
+    final source = weather['source'] as String? ?? '';
+    final live = source.startsWith('Open-Meteo');
+
+    if (!live) {
+      return _Card(
+        title: _ta ? '🌦️ வானிலை' : '🌦️ Weather',
+        subtitle: _ta ? 'நேரடி வானிலை தற்போது கிடைக்கவில்லை'
+                      : 'Live weather currently unavailable',
+        green: green,
+        child: Text(
+          _ta
+              ? 'சிறிது நேரம் கழித்து கீழே இழுத்து புதுப்பிக்கவும்.'
+              : 'Pull down to refresh in a little while.',
+          style: const TextStyle(fontSize: 14, color: Colors.black54),
+        ),
+      );
+    }
+
+    final current = (weather['current'] as Map<String, dynamic>?) ?? {};
+    final forecast = (weather['5_day_forecast'] as List?) ?? [];
+    final notes = (weather['farming_notes'] as List?) ?? [];
+
     return _Card(
-      // Static seasonal guidance — labelled honestly so farmers don't mistake
-      // it for today's live bulletin.
-      title: _ta ? '🌱 பருவகால வழிகாட்டுதல்' : '🌱 Seasonal Guidance',
-      subtitle: _ta ? 'பொது அறிவுரை — இன்றைய நேரடி அறிக்கை அல்ல'
-                    : 'General guidance — not today\'s live bulletin',
+      title: _ta ? '🌦️ இன்றைய வானிலை — வேலூர்' : '🌦️ Live Weather — Vellore',
+      subtitle: 'Open-Meteo',
       green: green,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ...((_ta ? s.advisoryBulletsTa : s.advisoryBulletsEn)
-              .map((b) => _bullet(b, green))),
-        ],
-      ),
-    );
-  }
-
-  // ── Crop calendar ─────────────────────────────────────────────────────────
-
-  Widget _cropCalendar(Color green) {
-    final rows = _ta ? _calendarRowsTa : _calendarRowsEn;
-    return _Card(
-      title: _ta ? '📅 பயிர் நாட்காட்டி — வேலூர்'
-                 : '📅 Crop Calendar — Vellore',
-      subtitle: _ta ? 'விதைப்பு மற்றும் அறுவடை காலம்'
-                    : 'Sowing & harvesting periods',
-      green: green,
-      child: Table(
-        columnWidths: const {
-          0: FlexColumnWidth(2.2),
-          1: FlexColumnWidth(1.8),
-          2: FlexColumnWidth(1.8),
-        },
-        children: [
-          TableRow(
-            decoration: BoxDecoration(
-              color: green.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            children: [
-              _th(_ta ? 'பயிர்' : 'Crop'),
-              _th(_ta ? 'விதைப்பு' : 'Sowing'),
-              _th(_ta ? 'அறுவடை' : 'Harvest'),
-            ],
+          Row(children: [
+            _weatherStat(Icons.thermostat_rounded,
+                '${current['temperature_c'] ?? '–'}°C', green),
+            _weatherStat(Icons.water_drop_outlined,
+                '${current['humidity_pct'] ?? '–'}%', green),
+            _weatherStat(Icons.air_rounded,
+                '${current['wind_kmh'] ?? '–'} km/h', green),
+          ]),
+          const SizedBox(height: 4),
+          Text(
+            _conditionLabel(current['condition'] as String?),
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           ),
-          ...rows.map((r) => TableRow(children: [
-            _td(r[0]),
-            _td(r[1]),
-            _td(r[2]),
-          ])),
+          if (forecast.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            const Divider(height: 1),
+            const SizedBox(height: 8),
+            ...forecast.take(5).map((d) => _forecastRow(d as Map<String, dynamic>)),
+          ],
+          if (notes.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF8E1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _ta ? 'விவசாயத்திற்கு பொருள்' : 'What this means for farming',
+                    style: const TextStyle(
+                        fontSize: 12.5, fontWeight: FontWeight.bold,
+                        color: Color(0xFF7A5C00)),
+                  ),
+                  const SizedBox(height: 4),
+                  ...notes.map((n) => Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text('• $n',
+                            style: const TextStyle(
+                                fontSize: 13, height: 1.4,
+                                color: Color(0xFF5D4A00))),
+                      )),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 
-  // ── Vellore district stats ────────────────────────────────────────────────
+  Widget _weatherStat(IconData icon, String value, Color green) {
+    return Expanded(
+      child: Row(children: [
+        Icon(icon, size: 18, color: green),
+        const SizedBox(width: 4),
+        Text(value,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+      ]),
+    );
+  }
 
-  Widget _velloreStats(Color green) {
-    final crops = _ta ? _statsCropsTa : _statsCropsEn;
+  Widget _forecastRow(Map<String, dynamic> d) {
+    final rain = (d['rainfall_mm'] as num?) ?? 0;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(children: [
+        SizedBox(
+          width: 88,
+          child: Text(_shortDate(d['date'] as String?),
+              style: const TextStyle(fontSize: 13, color: Colors.black54)),
+        ),
+        Expanded(
+          child: Text(_conditionLabel(d['condition'] as String?),
+              style: const TextStyle(fontSize: 13)),
+        ),
+        Text('${d['temp_min_c'] ?? '–'}–${d['temp_max_c'] ?? '–'}°',
+            style: const TextStyle(fontSize: 13)),
+        const SizedBox(width: 10),
+        SizedBox(
+          width: 62,
+          child: Text(
+            rain > 0 ? '💧 ${rain.toStringAsFixed(0)}mm' : '—',
+            textAlign: TextAlign.right,
+            style: TextStyle(
+                fontSize: 13,
+                color: rain > 20 ? Colors.blue.shade700 : Colors.black45),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  /// Weather conditions arrive as English WMO descriptions from the backend.
+  /// Map the common ones to Tamil; fall back to the English string.
+  String _conditionLabel(String? condition) {
+    if (condition == null) return '–';
+    if (!_ta) return condition;
+    const ta = {
+      'Clear sky': 'தெளிவான வானம்',
+      'Mainly clear': 'பெரும்பாலும் தெளிவு',
+      'Partly cloudy': 'ஓரளவு மேகமூட்டம்',
+      'Overcast': 'முழு மேகமூட்டம்',
+      'Foggy': 'மூடுபனி',
+      'Light drizzle': 'லேசான தூறல்',
+      'Moderate drizzle': 'மிதமான தூறல்',
+      'Dense drizzle': 'அடர் தூறல்',
+      'Slight rain': 'லேசான மழை',
+      'Moderate rain': 'மிதமான மழை',
+      'Heavy rain': 'கன மழை',
+      'Slight rain showers': 'லேசான மழைப்பொழிவு',
+      'Moderate rain showers': 'மிதமான மழைப்பொழிவு',
+      'Heavy rain showers': 'கனமழைப் பொழிவு',
+      'Thunderstorm': 'இடியுடன் மழை',
+      'Thunderstorm with hail': 'ஆலங்கட்டி இடி மழை',
+      'Heavy thunderstorm with hail': 'கடும் ஆலங்கட்டி இடி மழை',
+    };
+    return ta[condition] ?? condition;
+  }
+
+  String _shortDate(String? iso) {
+    if (iso == null) return '–';
+    final dt = DateTime.tryParse(iso);
+    if (dt == null) return iso;
+    const daysTa = ['திங்', 'செவ்', 'புத', 'வியா', 'வெள்', 'சனி', 'ஞாயி'];
+    const daysEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final day = (_ta ? daysTa : daysEn)[dt.weekday - 1];
+    return '$day ${dt.day}/${dt.month}';
+  }
+
+  // ── Market prices (farmer's crops, official Agmarknet) ─────────────────────
+
+  Widget _marketCard(List prices, Color green) {
     return _Card(
-      title: _ta ? '🌾 வேலூர் மாவட்டம் — முக்கிய பயிர்கள்'
-                 : '🌾 Vellore District — Key Crops',
-      subtitle: _ta ? 'அதிகம் பயிரிடப்படும் பயிர்கள் (பரப்பளவு வரிசையில்)'
-                    : 'Most cultivated crops (by area)',
+      title: _ta ? '💰 இன்றைய சந்தை விலை' : '💰 Today\'s Market Prices',
+      subtitle: _ta ? 'Agmarknet — வேளாண் அமைச்சகம், அரசு தரவு'
+                    : 'Agmarknet — Ministry of Agriculture (official)',
       green: green,
       child: Column(
-        children: crops.asMap().entries.map((e) {
-          final rank = e.key + 1;
-          final crop = e.value;
+        children: prices.cast<Map<String, dynamic>>().map((entry) {
+          final top = (entry['top'] as Map<String, dynamic>?) ?? {};
+          final modal = num.tryParse('${top['price_modal']}');
+          final perKg = modal != null ? (modal / 100).toStringAsFixed(0) : null;
+          final isFallback =
+              (entry['scope'] as String? ?? '').contains('Tamil Nadu');
+
           return Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Row(children: [
-              Container(
-                width: 26, height: 26,
-                decoration: BoxDecoration(
-                  color: rank <= 3 ? green : Colors.grey.shade200,
-                  shape: BoxShape.circle,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${top['commodity'] ?? entry['crop']}',
+                          style: const TextStyle(
+                              fontSize: 14, fontWeight: FontWeight.w600)),
+                      Text(
+                        '${top['market'] ?? ''} · ${top['date'] ?? ''}'
+                        '${isFallback ? (_ta ? ' · வேலூருக்கு வெளியே' : ' · outside Vellore') : ''}',
+                        style: const TextStyle(
+                            fontSize: 11.5, color: Colors.black45),
+                      ),
+                    ],
+                  ),
                 ),
-                child: Center(
-                  child: Text('$rank',
-                      style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: rank <= 3 ? Colors.white : Colors.black54)),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(crop[0],
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w600, fontSize: 13)),
-                    Text(crop[1],
-                        style: const TextStyle(
-                            fontSize: 11, color: Colors.black45)),
+                    Text(
+                      modal != null ? '₹$modal' : '—',
+                      style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: green),
+                    ),
+                    Text(
+                      perKg != null
+                          ? (_ta ? '/குவிண்டால் (≈₹$perKg/கிலோ)'
+                                 : '/quintal (≈₹$perKg/kg)')
+                          : '',
+                      style: const TextStyle(
+                          fontSize: 10.5, color: Colors.black45),
+                    ),
                   ],
                 ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFD1F0D9),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(crop[2],
-                    style: TextStyle(
-                        fontSize: 11,
-                        color: green,
-                        fontWeight: FontWeight.w600)),
-              ),
-            ]),
+              ],
+            ),
           );
         }).toList(),
       ),
     );
   }
 
-  // ── Livestock tips ────────────────────────────────────────────────────────
+  // ── Bulletin advisories ─────────────────────────────────────────────────────
 
-  Widget _livestockTips(Color green) {
-    final tips = _ta ? _livestockTipsTa : _livestockTipsEn;
+  Widget _bulletinCard(Map<String, dynamic> bulletin, Color green) {
+    final cropRows = (bulletin['crop_advisories'] as List?) ?? [];
+    final animalRows = (bulletin['livestock_advisories'] as List?) ?? [];
+    final date = bulletin['bulletin_date'] as String?;
+    final period = bulletin['forecast_period'] as String?;
+
+    if (cropRows.isEmpty && animalRows.isEmpty) {
+      return _Card(
+        title: _ta ? '📋 அரசு வேளாண் அறிக்கை' : '📋 Govt Agromet Bulletin',
+        subtitle: _ta ? 'இன்றைய அறிக்கை இன்னும் வரவில்லை'
+                      : 'No bulletin available yet',
+        green: green,
+        child: Text(
+          _ta
+              ? 'புதிய அறிக்கை வந்ததும் இங்கே காண்பிக்கப்படும். வாணியிடம் நேரடியாகவும் கேட்கலாம்.'
+              : 'The next bulletin will appear here. You can also ask Vaani directly.',
+          style: const TextStyle(fontSize: 14, color: Colors.black54),
+        ),
+      );
+    }
+
+    // Farmer's own crops first, then everything else.
+    final myCropKeys =
+        widget.profile.primaryCrops.map((k) => k.toLowerCase()).toSet();
+    bool isMine(Map<String, dynamic> r) {
+      final crop = (r['crop'] as String? ?? '').toLowerCase();
+      return myCropKeys.any((k) => crop.contains(k) || k.contains(crop));
+    }
+
+    final rows = [...cropRows.cast<Map<String, dynamic>>()];
+    rows.sort((a, b) => (isMine(b) ? 1 : 0) - (isMine(a) ? 1 : 0));
+
     return _Card(
-      title: _ta ? '🐄 கால்நடை அறிவுரைகள்' : '🐄 Livestock Advisory',
-      subtitle: _ta ? 'இந்த மாதத்திற்கான பராமரிப்பு குறிப்புகள்'
-                    : 'This month\'s care tips',
+      title: _ta ? '📋 அரசு வேளாண் அறிக்கை — வேலூர்'
+                 : '📋 Govt Agromet Bulletin — Vellore',
+      subtitle: [
+        if (date != null) (_ta ? 'தேதி: $date' : 'Issued: $date'),
+        if (period != null) period,
+      ].join(' · '),
       green: green,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: tips.map((t) => _bullet(t, green)).toList(),
+        children: [
+          ...rows.map((r) => _advisoryRow(row: r, kind: 'crop',
+              highlight: isMine(r), green: green)),
+          if (animalRows.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              _ta ? 'கால்நடைகள்' : 'Livestock',
+              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 4),
+            ...animalRows.cast<Map<String, dynamic>>().map((r) =>
+                _advisoryRow(row: r, kind: 'animal',
+                    highlight: false, green: green)),
+          ],
+        ],
       ),
     );
   }
 
-  // ── Helpers ───────────────────────────────────────────────────────────────
+  /// Category tag shown on each advisory row, translated for the Tamil UI.
+  String _categoryLabel(String? cat) {
+    if (cat == null || cat.isEmpty) return '';
+    if (!_ta) return cat;
+    const ta = {
+      'disease': 'நோய்', 'pest': 'பூச்சி', 'irrigation': 'நீர்ப்பாசனம்',
+      'fertilizer': 'உரம்', 'nutrition': 'ஊட்டச்சத்து', 'harvest': 'அறுவடை',
+      'weather': 'வானிலை', 'sowing': 'விதைப்பு', 'general': 'பொது',
+    };
+    return ta[cat] ?? cat;
+  }
 
-  Widget _bullet(String text, Color green) {
+  String _rowTitle(String? en, String? ta) {
+    if (_ta && ta != null && ta.isNotEmpty) {
+      return en != null && en.isNotEmpty ? '$ta ($en)' : ta;
+    }
+    if (en != null && en.isNotEmpty) {
+      return ta != null && ta.isNotEmpty ? '$en ($ta)' : en;
+    }
+    return ta ?? '–';
+  }
+
+  /// One bulletin advisory. Rows carry action/action_ta + reason/reason_ta
+  /// (there is no single "advisory" field), plus category and priority.
+  Widget _advisoryRow({
+    required Map<String, dynamic> row,
+    required String kind, // 'crop' | 'animal'
+    required bool highlight,
+    required Color green,
+  }) {
+    final title = _rowTitle(row[kind] as String?, row['${kind}_ta'] as String?);
+    final action = _ta
+        ? (row['action_ta'] as String? ?? row['action'] as String? ?? '')
+        : (row['action'] as String? ?? row['action_ta'] as String? ?? '');
+    final reason = _ta
+        ? (row['reason_ta'] as String? ?? '')
+        : (row['reason'] as String? ?? '');
+    final category = _categoryLabel(row['category'] as String?);
+    final isHigh = row['priority'] == 'high';
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: highlight ? const Color(0xFFEAF7EE) : const Color(0xFFF8F8F5),
+        borderRadius: BorderRadius.circular(10),
+        border: highlight ? Border.all(color: green.withOpacity(0.4)) : null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            if (isHigh)
+              const Padding(
+                padding: EdgeInsets.only(right: 5),
+                child: Icon(Icons.priority_high_rounded,
+                    size: 14, color: Colors.red),
+              ),
+            Expanded(
+              child: Text(title,
+                  style: const TextStyle(
+                      fontSize: 13.5, fontWeight: FontWeight.bold)),
+            ),
+            if (category.isNotEmpty)
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: green.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(category,
+                    style: TextStyle(fontSize: 10.5, color: green)),
+              ),
+            if (highlight)
+              Padding(
+                padding: const EdgeInsets.only(left: 6),
+                child: Text(_ta ? 'உங்கள் பயிர்' : 'Your crop',
+                    style: TextStyle(fontSize: 11, color: green)),
+              ),
+          ]),
+          if (action.isNotEmpty) ...[
+            const SizedBox(height: 5),
+            Text(action, style: const TextStyle(fontSize: 13.5, height: 1.45)),
+          ],
+          if (reason.isNotEmpty) ...[
+            const SizedBox(height: 3),
+            Text(
+              (_ta ? 'காரணம்: ' : 'Why: ') + reason,
+              style: const TextStyle(
+                  fontSize: 12, color: Colors.black54, height: 1.4),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  // ── Contacts ────────────────────────────────────────────────────────────────
+
+  Widget _contactsCard(Map<String, dynamic> contacts, Color green) {
+    final kvk = contacts['kvk_contact'] as String?;
+    final tnau = contacts['tnau_helpline'] as String?;
+
+    return _Card(
+      title: _ta ? '📞 உதவி எண்கள்' : '📞 Helplines',
+      subtitle: _ta ? 'சரிபார்க்கப்பட்ட அரசு தொடர்புகள்'
+                    : 'Verified government contacts',
+      green: green,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (kvk != null) _contactRow(Icons.agriculture_rounded, kvk),
+          if (tnau != null)
+            _contactRow(Icons.support_agent_rounded,
+                _ta ? 'TNAU உதவி எண்: $tnau' : 'TNAU helpline: $tnau'),
+          _contactRow(Icons.phone_in_talk_rounded,
+              _ta ? 'கிசான் கால் சென்டர்: 1800-180-1551'
+                  : 'Kisan Call Centre: 1800-180-1551'),
+        ],
+      ),
+    );
+  }
+
+  Widget _contactRow(IconData icon, String text) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(
-          margin: const EdgeInsets.only(top: 5),
-          width: 6, height: 6,
-          decoration: BoxDecoration(color: green, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(text, style: const TextStyle(fontSize: 14, height: 1.45)),
-        ),
+      child: Row(children: [
+        Icon(icon, size: 18, color: Colors.black45),
+        const SizedBox(width: 8),
+        Expanded(child: Text(text, style: const TextStyle(fontSize: 13.5))),
       ]),
     );
   }
 
-  Widget _th(String t) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-        child: Text(t,
-            style: const TextStyle(
-                fontSize: 13, fontWeight: FontWeight.bold, color: Colors.black87)),
-      );
+  // ── Error state ─────────────────────────────────────────────────────────────
 
-  Widget _td(String t) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        child: Text(t, style: const TextStyle(fontSize: 13, color: Colors.black87)),
-      );
+  Widget _errorCard(Color green) {
+    return _Card(
+      title: _ta ? '⚠️ தரவு கிடைக்கவில்லை' : '⚠️ Could not load data',
+      subtitle: _ta ? 'இணைய இணைப்பை சரிபார்க்கவும்'
+                    : 'Please check your connection',
+      green: green,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: () => setState(() {
+            _future = ApiService().fetchAdvisories();
+          }),
+          icon: Icon(Icons.refresh_rounded, size: 18, color: green),
+          label: Text(_ta ? 'மீண்டும் முயற்சி' : 'Try again',
+              style: TextStyle(color: green)),
+        ),
+      ),
+    );
+  }
 }
 
 // ── Card widget ───────────────────────────────────────────────────────────────
@@ -274,6 +607,7 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -289,12 +623,11 @@ class _Card extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(title,
-              style: const TextStyle(
-                  fontSize: 15, fontWeight: FontWeight.bold)),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
           const SizedBox(height: 2),
           Text(subtitle,
-              style: const TextStyle(fontSize: 11, color: Colors.black38)),
-          const SizedBox(height: 14),
+              style: const TextStyle(fontSize: 11.5, color: Colors.black38)),
+          const SizedBox(height: 12),
           child,
         ],
       ),
@@ -302,7 +635,7 @@ class _Card extends StatelessWidget {
   }
 }
 
-// ── Season enum ───────────────────────────────────────────────────────────────
+// ── Season (computed from calendar date — the only client-side content) ──────
 
 enum _Season { kharif, rabi, summer }
 
@@ -330,106 +663,4 @@ extension _SeasonData on _Season {
         _Season.rabi   => 'NE Monsoon season — harvest & rabi sowing',
         _Season.summer => 'Summer irrigated season — conserve water',
       };
-
-  List<String> get advisoryBulletsTa => switch (this) {
-        _Season.kharif => [
-            'நிலக்கடலை மற்றும் நெல் விதைப்பை ஜூன் இறுதியில் தொடங்குங்கள்.',
-            'விதை நேர்த்தி: Thiram 3 கி/கி விதையுடன் கலந்து பூசவும்.',
-            'மண்ணை உழுது 2–3 வாரம் வெய்யிலில் காயவிடவும் (Solarization).',
-            'அடியுரம் ஒரு ஏக்கருக்கு: N:P:K = 20:40:20 கி.கி. வரை.',
-            'கரிப் பருவத்தில் போலி துருவிடை (false smut) கவனிக்கவும்.',
-            'இன்றைய வானிலை அறிய வாணியிடம் கேளுங்கள் — "இந்த வாரம் மழை வருமா?"',
-          ],
-        _Season.rabi => [
-            'அக்டோபர் இறுதி – நவம்பர் தொடக்கத்தில் நெல் நட்டு வைக்கவும்.',
-            'வட கிழக்கு பருவமழையை நம்பி நீர்ப்பாசனம் குறைக்கவும்.',
-            'கோதுமை மற்றும் பருப்பு வகைகளுக்கு இது ஏற்றகாலம்.',
-            'அறுவடைக்கு பிறகு வயலை சமன்செய்து அடுத்த பயிருக்கு தயார்செய்யுங்கள்.',
-          ],
-        _Season.summer => [
-            'நீர் சேமிப்பு முக்கியம் — சொட்டு நீர்ப்பாசனம் (Drip) பயன்படுத்தவும்.',
-            'வெட்டவெளி பயிர்கள் (கோடை நெல், மக்காச்சோளம்) கவனமாக வளர்க்கவும்.',
-            'கோடை வெப்பத்தில் பூச்சி தாக்குதல் அதிகரிக்கும் — கண்காணிக்கவும்.',
-            'மண் ஈரப்பதம் காக்க Mulching பயன்படுத்தவும்.',
-          ],
-      };
-
-  List<String> get advisoryBulletsEn => switch (this) {
-        _Season.kharif => [
-            'Begin groundnut & paddy sowing by end of June.',
-            'Seed treatment: mix Thiram 3 g/kg seed before sowing.',
-            'Plough and solar-dry the field for 2–3 weeks (solarization).',
-            'Basal dose per acre: N:P:K = 20:40:20 kg.',
-            'Watch for false smut and stem-borer in kharif paddy.',
-            'For today\'s weather, ask Vaani — "Will it rain this week?"',
-          ],
-        _Season.rabi => [
-            'Transplant paddy seedlings by late Oct – early Nov.',
-            'Rely on NE monsoon; reduce supplementary irrigation.',
-            'Good season for pulses and wheat varieties.',
-            'Level the field after harvest to prepare for the next crop.',
-          ],
-        _Season.summer => [
-            'Water conservation is critical — use drip irrigation.',
-            'Summer rice and maize need careful water scheduling.',
-            'Pest pressure rises in heat — monitor fields weekly.',
-            'Apply mulch to retain soil moisture.',
-          ],
-      };
 }
-
-// ── Static data ───────────────────────────────────────────────────────────────
-
-const _calendarRowsTa = [
-  ['நிலக்கடலை',     'ஜூன் – ஜூலை',  'செப் – அக்'],
-  ['நெல் (குறுவை)', 'ஜூன் – ஜூலை',  'செப் – நவ'],
-  ['கேழ்வரகு',      'ஜூலை – ஆக',    'நவ – டிச'],
-  ['சோளம்',         'ஜூன் / நவ',     '3–4 மாதம்'],
-  ['கரும்பு',       'டிச – ஜன',      '10–12 மாதம்'],
-  ['தக்காளி',       'அக் – நவ',      'ஜன – மார்'],
-  ['வெங்காயம்',     'செப் – அக்',    'ஜன – பிப்'],
-  ['மஞ்சள்',        'ஜூன் – ஜூலை',  '8–9 மாதம்'],
-];
-
-const _calendarRowsEn = [
-  ['Groundnut',      'Jun – Jul',    'Sep – Oct'],
-  ['Paddy (Kuruvai)','Jun – Jul',    'Sep – Nov'],
-  ['Finger Millet',  'Jul – Aug',    'Nov – Dec'],
-  ['Sorghum',        'Jun / Nov',    '3–4 months'],
-  ['Sugarcane',      'Dec – Jan',    '10–12 months'],
-  ['Tomato',         'Oct – Nov',    'Jan – Mar'],
-  ['Onion',          'Sep – Oct',    'Jan – Feb'],
-  ['Turmeric',       'Jun – Jul',    '8–9 months'],
-];
-
-const _statsCropsTa = [
-  ['நிலக்கடலை', 'மிகவும் முக்கிய பணப்பயிர்', '~1.2 லட்சம் ஹெக்.'],
-  ['நெல்',       'முக்கிய உணவு பயிர்',          '~60,000 ஹெக்.'],
-  ['கரும்பு',   'வேலூர் மற்றும் திருப்பத்தூர்', '~15,000 ஹெக்.'],
-  ['கேழ்வரகு',  'சிறு தானிய பயிர்',              '~12,000 ஹெக்.'],
-  ['சோளம்',      'தீவன மற்றும் உணவு',            '~10,000 ஹெக்.'],
-];
-
-const _statsCropsEn = [
-  ['Groundnut',     'Primary cash crop of Vellore',    '~1.2 L ha'],
-  ['Paddy',         'Main food grain crop',             '~60,000 ha'],
-  ['Sugarcane',     'Vellore & Tirupattur districts',   '~15,000 ha'],
-  ['Finger Millet', 'Minor millet, drought-tolerant',   '~12,000 ha'],
-  ['Sorghum',       'Fodder & food grain',               '~10,000 ha'],
-];
-
-const _livestockTipsTa = [
-  'கரிப் காலத்தில் கால்நடைகளுக்கு ஒட்டுண்ணி (tick) தாக்குதல் அதிகம் — Acaricide தெளிக்கவும்.',
-  'பால் உற்பத்தி அதிகரிக்க தடுப்பூசி கால அட்டவணையை பின்பற்றவும்.',
-  'ஆடுகளுக்கு PPR மற்றும் Enterotoxaemia தடுப்பூசி போடவும்.',
-  'மழைக்காலத்தில் Foot-and-Mouth Disease (FMD) பரவும் — தகுந்த சுகாதாரம் கடைப்பிடிக்கவும்.',
-  'கோழி வளர்ப்பில் Marek\'s Disease தடுப்பூசி குஞ்சுகளுக்கு முதல் நாளே போடவும்.',
-];
-
-const _livestockTipsEn = [
-  'Kharif rains increase tick load on cattle — spray Acaricide monthly.',
-  'Follow vaccination schedule to maintain milk production.',
-  'Vaccinate goats against PPR and Enterotoxaemia before monsoon.',
-  'FMD spreads in wet season — maintain hygiene in livestock sheds.',
-  'Vaccinate day-old chicks against Marek\'s Disease immediately.',
-];

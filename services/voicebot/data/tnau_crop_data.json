@@ -1,0 +1,602 @@
+{
+  "_meta": {
+    "source": "TNAU Agritech Portal (agritech.tnau.ac.in) — Crop Production Guide Agriculture 2020 + HTML pages verified July 2026",
+    "source_urls": {
+      "rice": "https://agritech.tnau.ac.in/pdf/AGRICULTURE.pdf (pp.1-64)",
+      "sorghum": "https://agritech.tnau.ac.in/agriculture/millets_sorghum.html",
+      "pearl_millet": "https://agritech.tnau.ac.in/agriculture/millets_cumbu.html",
+      "finger_millet": "https://agritech.tnau.ac.in/agriculture/millets_ragi.html",
+      "maize": "https://agritech.tnau.ac.in/agriculture/millets_maize_season.html + sub-pages",
+      "sugarcane": "https://agritech.tnau.ac.in/agriculture/sugarcrops_sugarcane.html",
+      "cotton": "https://agritech.tnau.ac.in/agriculture/agri_seasonandvarieties_cotton.html + sub-pages",
+      "groundnut": "https://agritech.tnau.ac.in/agriculture/agri_cropproduction_oilseeds%20index%20ground%20nut.html + sub-pages"
+    },
+    "disclaimer": "Data sourced directly from TNAU Agritech Portal. For field-specific advice consult your local AEO or KVK.",
+    "last_verified": "2026-07-07"
+  },
+
+  "crops": {
+
+    "rice": {
+      "scientific_name": "Oryza sativa L.",
+      "tamil_name": "நெல்",
+      "source_section": "TNAU CPG 2020, pp.1-64; agritech.tnau.ac.in rice pages",
+
+      "recommended_varieties": {
+        "short_duration_105_120_days": [
+          "CO 51 (105-110 days, avg 6641 kg/ha)",
+          "MDU 6 (115-120 days, avg 6118 kg/ha)",
+          "TPS 5 (118 days, avg 6301 kg/ha)",
+          "ADT 36 (110 days, avg 5500 kg/ha)",
+          "ADT 37 (105 days, avg 6200 kg/ha)",
+          "ADT 43 (110 days, avg 5900 kg/ha)",
+          "ADT (R) 45 (110 days, avg 5400 kg/ha)",
+          "ASD 16 (110-115 days, avg 5600 kg/ha)",
+          "ASD 18 (105-110 days, avg 5900 kg/ha)",
+          "Anna (R) 4 (105-110 days, avg 3700 kg/ha)",
+          "CORH 3 hybrid (110-115 days, avg 7500 kg/ha)",
+          "ADT 53 (110-115 days, avg 6334 kg/ha)",
+          "ADT (R) 48 (94-99 days, avg 4800 kg/ha)",
+          "MDU 5 (95-100 days, avg 4500 kg/ha)",
+          "PMK (R) 3 (110-115 days, avg 3025 kg/ha)",
+          "TKM 9 (100-105 days, avg 5019 kg/ha)",
+          "TRY 2 (115-120 days, avg 5362 kg/ha)"
+        ],
+        "medium_duration_130_140_days": [
+          "CO 52 (130-135 days, avg 6191 kg/ha)",
+          "TKM 13 (130 days, avg 5938 kg/ha)",
+          "TNAU Rice TRY 3 (135 days, avg 5833 kg/ha)",
+          "VGD 1 (130-135 days, avg 5859 kg/ha)",
+          "TNAU Rice ADT 49 (130-135 days, avg 6173 kg/ha)",
+          "CO (R) 50 (130-135 days, avg 6338 kg/ha)",
+          "ADT 39 (120-125 days, avg 5000 kg/ha)",
+          "ADT 38 (130-135 days, avg 6200 kg/ha)",
+          "Imp. White Ponni (135-140 days, avg 4500 kg/ha)",
+          "ADT (R) 46 (135 days, avg 6656 kg/ha)",
+          "CO 43 (135-140 days, avg 5200 kg/ha)",
+          "TPS 3 (135-140 days, avg 5253 kg/ha)",
+          "TNAU Rice Hybrid CO 4 (130-135 days, avg 7348 kg/ha)",
+          "TRY 1 (135-140 days, avg 5255 kg/ha)",
+          "ASD 19 (127 days, avg 5800 kg/ha)"
+        ],
+        "long_duration_149_160_days": [
+          "Rice ADT 51 (154 days, avg 6587 kg/ha)",
+          "CR 1009 Sub 1 (150-155 days, avg 5759 kg/ha)",
+          "TNAU Rice ADT 50 (149 days, avg 5945 kg/ha)",
+          "CR 1009 (155-160 days, avg 5300 kg/ha)"
+        ],
+        "special_notes": "ADT43 only for Kar/Sornavari/Kuruvai — not cold weather. Imp. White Ponni susceptible to blast — protect. All Samba/late Samba susceptible to false smut — prophylactic spray needed. TRY 1, TRY 2, TRY 3 and CO 43 suitable for salt-affected soils."
+      },
+
+      "seasons": {
+        "Cauvery_Delta_Thanjavur_Tiruvarur": {
+          "Kuruvai": "June-July — ADT 53, CO 51, ADT 43, ADT (R) 45, TPS 5, MDU 6",
+          "Samba": "August — CR 1009 Sub1, TNAU Rice ADT 50, ADT 51, CR 1009, TRY 3",
+          "Late_Samba_Thaladi": "Sep-Oct — VGD 1, TKM 13, CO 52, CO (R) 50, ADT 39, ADT 38",
+          "Navarai": "Dec-Jan — ADT 53, CO 51, ADT (R) 45, TPS 5, MDU 6"
+        },
+        "NE_Zone_Vellore_Tiruvannamalai": {
+          "Sornavari": "April-May — ADT 53, CO 51, ADT 43, ADT (R) 45, TPS 5, MDU 6",
+          "Samba": "August — VGD 1, TKM 13, CO 52, Imp.White Ponni, ASD 19, CO (R) 50, ADT 39, ADT 38",
+          "Navarai": "Dec-Jan — ADT 53, CO 51, ADT (R) 45, TPS 5, MDU 6"
+        }
+      },
+
+      "nursery": {
+        "seed_rate_nursery": "30 kg/ha (long duration), 40 kg/ha (medium), 60 kg/ha (short), 20 kg/ha (hybrids)",
+        "nursery_area": "20 cents (800 m2) per hectare",
+        "seed_treatment": "Carbendazim or Pyroquilon or Tricyclazole @ 2g/litre of water for 1 kg seeds. Soak 10 hrs, drain. OR Pseudomonas fluorescens 10g/kg seed. OR Azospirillum + Phosphobacteria 1 kg each per ha.",
+        "optimum_seedling_age": "18-22 days (short duration), 25-30 days (medium), 35-40 days (long duration)"
+      },
+
+      "seed_rate_main_field": {
+        "transplanted": "as per nursery above",
+        "wet_seeded": "60 kg/ha",
+        "rainfed_dry_seeded": "75 kg/ha"
+      },
+
+      "spacing": {
+        "low_medium_fertility_short_duration": "15 x 10 cm (66 hills/m2)",
+        "low_medium_fertility_medium_duration": "20 x 10 cm (50 hills/m2)",
+        "low_medium_fertility_long_duration": "20 x 15 cm (33 hills/m2)",
+        "high_fertility_short_duration": "20 x 10 cm (50 hills/m2)",
+        "high_fertility_medium_duration": "20 x 15 cm (33 hills/m2)",
+        "high_fertility_long_duration": "20 x 20 cm (25 hills/m2)",
+        "hybrid_rice": "20 x 10 cm or 25 x 10 cm",
+        "SRI": "25 x 25 cm (square)"
+      },
+
+      "fertilizer": {
+        "short_duration_dry_season_Cauvery_Coimbatore": "150 N : 50 P2O5 : 50 K2O kg/ha",
+        "short_duration_dry_season_other_tracts": "120 N : 40 P2O5 : 40 K2O kg/ha",
+        "medium_long_duration_wet_season": "150 N : 50 P2O5 : 50 K2O kg/ha",
+        "hybrid_rice": "175 N : 60 P2O5 : 60 K2O kg/ha",
+        "low_N_responsive_Imp_White_Ponni": "75 N : 50 P2O5 : 50 K2O kg/ha",
+        "rainfed_dry_seeded": "50 N : 25 P2O5 : 25 K2O kg/ha",
+        "semi_dry_with_supplemental_irrigation": "75 N : 25 P2O5 : 37.5 K2O kg/ha",
+        "split_application": "N and K in four equal splits: basal, tillering, panicle initiation, heading. Full P as basal.",
+        "zinc": "25 kg ZnSO4/ha (general), 37.5 kg/ha for saline/sodic soils"
+      },
+
+      "irrigation": {
+        "water_management": "Maintain 2-5 cm standing water. Cyclic submergence — allow water to disappear then re-irrigate.",
+        "intervals": {
+          "loamy_summer": "1 day after disappearance of ponded water",
+          "loamy_winter": "3 days after disappearance",
+          "clay_summer": "immediately/just before disappearance",
+          "clay_winter": "1-2 days after disappearance"
+        },
+        "critical_stages": "panicle initiation, booting, heading, flowering — do not allow moisture depletion",
+        "last_irrigation": "15 days before harvest",
+        "SRI_system": "Moist soil early; restore to 2.5 cm after hairline cracks until panicle initiation; 5.0 cm after PI"
+      },
+
+      "harvest": {
+        "timing": "When 80% of panicles turn straw colour. Confirm: grains at base of panicle are at hard dough stage.",
+        "pre_harvest": "Drain water 7-10 days before harvest.",
+        "moisture_target": "Dry to 12% moisture for storage; yield compared at 14% moisture.",
+        "maturity_hastening": "Spray 20% NaCl one week before harvest to hasten by 3-4 days and escape monsoon rains."
+      }
+    },
+
+    "sorghum": {
+      "scientific_name": "Sorghum bicolor",
+      "tamil_name": "சோளம் (சோலம்/ஜோவர்/கோலம்)",
+      "local_names": "Jowar (Hindi), Cholam (Tamil)",
+      "source": "agritech.tnau.ac.in/agriculture/millets_sorghum.html",
+
+      "recommended_varieties": [
+        "CO (S) 28 — 100-105 days, grain yield irrigated 4568 kg/ha, rainfed 2493 kg/ha; moderately resistant to shootfly, ear head bugs and grain mould; all districts",
+        "TNAU Sorghum variety CO 30 — 95-105 days, grain yield irrigated 3360 kg/ha, rainfed 2400 kg/ha; high dry matter digestibility, tolerant to shootfly, grain mould and downy mildew; all districts",
+        "TNAU Sorghum Hybrid CO 5 — 95-105 days, grain yield irrigated 4340 kg/ha, rainfed 2770 kg/ha; moderately high dry matter digestibility, tolerant to shootfly, grain mould; all districts",
+        "BSR 1 — 105-110 days, grain yield irrigated 6000-6500 kg/ha, rainfed 2500-3500 kg/ha; fertilizer responsive, moderate resistance to earhead bug, shoot fly and stem borer; Western Zone",
+        "Paiyur 1 — 145-150 days, rainfed 1000 kg/ha; tolerant to drought, non-lodging, photosensitive; NE and NW districts",
+        "Paiyur 2 — 90-95 days, rainfed 2113 kg/ha; dual purpose red grain; Salem/Namakkal",
+        "APK 1 — 105-110 days, rainfed 2619 kg/ha; non-lodging; southern districts",
+        "K Tall — 90 days, grain yield irrigated 4250 kg/ha; southern districts",
+        "K 11 — 110-115 days, rainfed 1560 kg/ha; southern districts"
+      ],
+
+      "seasons": {
+        "irrigated": {
+          "Thaipattam": "January-February",
+          "Chithiraipattam": "April-May"
+        },
+        "rainfed": {
+          "Adipattam": "June-July",
+          "Puratasipattam": "September-October"
+        }
+      },
+
+      "seed_rate": {
+        "irrigated_transplanted": "7.5 kg/ha",
+        "irrigated_direct_sown": "10 kg/ha",
+        "rainfed_direct_sown": "15 kg/ha"
+      },
+
+      "nursery": {
+        "area": "7.5 cents (300 m2) for one hectare",
+        "FYM": "750 kg in nursery + 500 kg to cover seeds",
+        "seed_treatment": "Carbendazim or Captan or Thiram @ 2g/kg seed 24 hrs before sowing. Azospirillum 3 packets (600g) + Phosphobacteria 3 packets (600g) or Azophos 6 packets (1200g) per ha.",
+        "seedling_age": "15-18 days for transplanting. Do NOT use seedlings older than 18 days."
+      },
+
+      "spacing": "45 x 15 cm (15 plants/m2)",
+
+      "fertilizer": {
+        "irrigated_blanket": "90 N : 45 P2O5 : 45 K2O kg/ha",
+        "rainfed_blanket": "40 N : 20 P2O5 : 0 K2O kg/ha (composted coir pith 12.5 t/ha + NPK 40:20:0)",
+        "split_N": "50% basal, 25% at 15 DAS, 25% at 30 DAS",
+        "ratoon_crop": "100 N kg/ha in two splits at 15 and 45 days after cutting, plus 50 kg P2O5/ha on 45th day",
+        "note": "Reduce N by 25% when Azospirillum is used"
+      },
+
+      "irrigation": {
+        "light_soils_transplanted_schedule": "1st day, 4th day (germination/establishment), 15th & 28th day (vegetative), 40th & 52nd day (flowering), 65th day (maturity)",
+        "heavy_soils_transplanted_schedule": "1st, 4th, 17th, 30th, 40th, 52nd, 72nd days",
+        "total_irrigations_light_soils": "7 irrigations (transplanted); adjust based on rainfall"
+      },
+
+      "harvest": {
+        "timing": "Leaves turn yellow; grains hard and firm",
+        "method": "Cut earheads separately. Cut straw after a week. Dry earheads. Thresh with mechanical thresher or stone roller."
+      }
+    },
+
+    "pearl_millet": {
+      "scientific_name": "Pennisetum glaucum (L.) R. Br.",
+      "tamil_name": "கம்பு",
+      "local_names": "Bajra (Hindi), Kambu (Tamil), Cumbu (Tamil)",
+      "source": "agritech.tnau.ac.in/agriculture/millets_cumbu.html",
+
+      "recommended_varieties": [
+        "CO 7 — 90-100 days, irrigated 3000-3500 kg/ha, rainfed 2500-2800 kg/ha; resistant to downy mildew",
+        "X 7 — 90 days, irrigated 3295 kg/ha, rainfed 2513 kg/ha; resistant to downy mildew",
+        "CO (Cu) 9 — 80-85 days, irrigated 2865 kg/ha, rainfed 2354 kg/ha; resistant to downy mildew",
+        "ICMV 221 — 75-80 days; 13% more than ICTP 8203; resistant to downy mildew",
+        "TNAU Cumbu Hybrid CO 9 — 75-80 days, irrigated 3728 kg/ha, rainfed 2707 kg/ha; short duration, resistant to downy mildew"
+      ],
+
+      "seasons": {
+        "irrigated": {
+          "Chithiraipattam": "March-April",
+          "Masipattam": "January-February",
+          "districts": "All pearl millet growing districts except Nilgiris"
+        },
+        "rainfed": {
+          "Adipattam": "June-July",
+          "Purattasipattam": "September-October"
+        }
+      },
+
+      "nursery": {
+        "area": "7.5 cents (300 m2) per hectare",
+        "seed_rate_nursery": "3.75 kg per 7.5 cents (0.5 kg/cent); up to 12.5 kg/ha in shootfly-endemic areas",
+        "nursery_bed_treatment": "Phorate 10G @ 180g or Carbofuran 3G @ 600g mixed with 2 kg moist sand, spread on beds and work into top 2 cm to protect from shootfly",
+        "seedling_age": "15-18 days. Do NOT exceed 18 days."
+      },
+
+      "seed_rate_direct_sown": "5 kg/ha for pure crop; up to 12.5 kg/ha in shootfly-endemic areas",
+
+      "spacing": "45 x 15 cm for all varieties; 30 x 15 cm when intercropped with pulses",
+
+      "fertilizer": {
+        "varieties_blanket": "70 N : 35 P2O5 : 35 K2O kg/ha",
+        "hybrids_blanket": "80 N : 40 P2O5 : 40 K2O kg/ha",
+        "rainfed_with_azospirillum": "75% of recommended N and P",
+        "split_N": "25% basal, 50% at 15 DAS, 25% at 30 DAS",
+        "note": "When Azospirillum used: 50 kg N/ha (variety), 60 kg N/ha (hybrid)"
+      },
+
+      "irrigation": {
+        "total_light_soils": "8 irrigations",
+        "total_heavy_soils": "7 irrigations",
+        "schedule_light_soils_transplanted": "1st, 4th (germination), 15th, 28th (vegetative), 40th, 52nd, 65th (flowering), 77th day (maturity)",
+        "schedule_heavy_soils_transplanted": "1st, 4th, 15th, 28th, 42nd, 54th, 66th days"
+      },
+
+      "harvest": {
+        "symptoms": "Leaves turn yellow; grains hardened",
+        "method": "Cut earheads separately. Cut straw after a week. Thresh with mechanical thresher, stone roller, or cattle. Dry seeds below 10% moisture. Mix 100 kg grains with 1 kg activated kaolin for storage."
+      }
+    },
+
+    "finger_millet": {
+      "scientific_name": "Eleusine coracana",
+      "tamil_name": "கேழ்வரகு",
+      "local_names": "Ragi (Hindi/Kannada), Keppai (Tamil)",
+      "source": "agritech.tnau.ac.in/agriculture/millets_ragi.html",
+
+      "recommended_varieties": [
+        "CO 9 — 100-105 days, irrigated 4500 kg/ha, rainfed 3100 kg/ha; white grain; both irrigated and rainfed",
+        "CO 13 — 95-100 days, irrigated 3600 kg/ha, rainfed 2300 kg/ha; light brown grain",
+        "CO (Ra) 14 — 105-110 days, irrigated 2892 kg/ha, rainfed 2794 kg/ha; brown grain",
+        "Paiyur 1 — 115-120 days, rainfed 3125 kg/ha; brown grain; rainfed only",
+        "Paiyur 2 — 115 days, rainfed 2527 kg/ha; brown grain; rainfed",
+        "TRY 1 — 102 days, irrigated 4011 kg/ha; brown grain; Kharif irrigated, suitable for sodic/saline soils"
+      ],
+
+      "seasons": {
+        "irrigated": {
+          "Marghazipattam": "December-January — CO 9, CO 13, CO (Ra) 14, TRY 1",
+          "Chithiraipattam": "April-May — CO 9, CO 13, CO (Ra) 14",
+          "districts": "All districts except Kanyakumari and Nilgiris"
+        },
+        "rainfed": {
+          "general": "Paiyur 1, CO 13, CO (Ra) 14, Paiyur 2",
+          "Puratasipattam": "September-October — Paiyur 1, CO 13, CO (Ra) 14",
+          "rainfed_sowing": "June-July (main season); September-October (winter rabi)",
+          "rainfall_required": "450-500 mm average well distributed"
+        }
+      },
+
+      "nursery": {
+        "area": "12.5 cents (500 m2) per hectare",
+        "seed_rate": "5 kg per 12.5 cents",
+        "seed_treatment": "Azospirillum 3 packets (600g) + Phosphobacteria 3 packets (600g) or Azophos 6 packets (1200g) per ha. Thiram 4g/kg or Captan 4g/kg or Carbendazim 2g/kg.",
+        "seedling_age": "17-20 days for transplanting",
+        "nursery_FYM": "37.5 kg super phosphate mixed with 500 kg FYM"
+      },
+
+      "seed_rate_rainfed": "15-20 kg/ha (direct sown)",
+
+      "spacing": {
+        "transplanted": "30 x 10 cm, 2 seedlings per hill",
+        "direct_sown": "22.5 x 10 cm"
+      },
+
+      "fertilizer": {
+        "irrigated_blanket": "60 N : 30 P2O5 : 30 K2O kg/ha",
+        "rainfed_blanket": "40 N : 20 P2O5 : 20 K2O kg/ha",
+        "split_N_irrigated": "Half N + full P + K basal; remaining N at 25-30 and 40-45 DAS (irrigated)",
+        "split_N_rainfed": "50% at sowing; 50% around 35 DAS (uncertain rainfall) or in two equal splits at 25-30 and 40-45 DAS (good rainfall)",
+        "biofertilizer": "Azospirillum brasilense + Aspergillus awamori @ 25g/kg seed"
+      },
+
+      "irrigation": {
+        "heavy_soils_100day_crop": "8 irrigations: 1st, 5th (establishment), 20th, 33rd (vegetative), 42nd, 52nd (flowering), 62nd, last at maturity",
+        "light_soils_100day_crop": "8-9 irrigations: 1st, 5th, 16th, 28th (vegetative), 36th, 45th, 54th (flowering), 69th, 85th (maturity)"
+      },
+
+      "harvest": {
+        "timing": "Two-stage harvest: First when main shoot earhead and 50% earheads turn brown. Second harvest 7 days later for all remaining earheads.",
+        "method": "Cut brown earheads, dry, thresh. Cure green earheads in shade (heap 1 day) then dry, thresh. Dry to 12% moisture before grading. For storage: dry to 10%; admix 1 kg activated kaolin or Malathion 5% D per 100 kg seed."
+      }
+    },
+
+    "maize": {
+      "scientific_name": "Zea mays",
+      "tamil_name": "மக்காச்சோளம்",
+      "local_names": "Makka cholam (Tamil), Maize (English), Corn (US)",
+      "source": "agritech.tnau.ac.in/agriculture/millets_maize_season.html and sub-pages",
+
+      "recommended_varieties": [
+        "TNAU Maize Hybrid CO 6 — all three seasons; irrigated",
+        "Baby Corn CO (Bc) 1 — all three seasons"
+      ],
+
+      "seasons": {
+        "Adipattam": "July-August — TNAU Maize Hybrid CO 6, Baby Corn CO(Bc) 1",
+        "Purattasipattam": "September-October — TNAU Maize Hybrid CO 6, Baby Corn CO(Bc) 1",
+        "Thaipattam": "January-February — TNAU Maize Hybrid CO 6, Baby Corn CO(Bc) 1"
+      },
+
+      "seed_rate": "20 kg/ha for CO 1 and TNAU Maize Hybrid CO 6; 25 kg/ha for Baby Corn CO(BC) 1",
+
+      "seed_treatment": {
+        "step1": "Pellet with Chlorpyriphos 20EC or Phosalone 35 EC @ 4 ml + 0.5g gum in 20 ml water per kg seed (for stem borer); OR Imidacloprid 70 WS @ 10g/kg seeds",
+        "step2": "Metalaxyl or Thiram @ 2g/kg seed (for downy mildew and crazy top)",
+        "step3": "Azospirillum 3 packets (600g/ha) after fungicide treatment"
+      },
+
+      "spacing": "60 x 25 cm (rows x plants). Population: 6-7 plants/sq.m (varieties and hybrids); 8-9 plants/sq.m (baby corn)",
+
+      "sowing": "Dibble seeds at 4 cm depth along fertilizer furrow. 1 seed/hole if germination assured, otherwise 2 seeds/hole.",
+
+      "fertilizer": {
+        "blanket_recommendation": "135 N : 62.5 P2O5 : 50 K2O kg/ha",
+        "split_N": "Quarter N + full P + K basally; remaining N in splits",
+        "with_azospirillum": "Reduce to 100 N kg/ha (25% reduction)",
+        "application_method": "Open furrow 6 cm deep on side of ridge; place fertilizer, cover to 4 cm depth"
+      },
+
+      "irrigation": {
+        "crop_phases": {
+          "germination_establishment": "1-14 days",
+          "vegetative": "15-39 days",
+          "flowering": "40-65 days — most critical stage",
+          "maturity": "66-95 days"
+        },
+        "heavy_soils": {
+          "total": "9 irrigations",
+          "schedule": "After sowing, 4th, 12th (germination), 25th, 36th (vegetative), 48th, 60th (flowering copious), 72nd, 85th (maturity controlled)"
+        },
+        "light_soils": {
+          "total": "11 irrigations",
+          "schedule": "After sowing, 4th, 12th, 22nd, 32nd, 40th, 50th, 60th, 72nd, 85th, 95th days"
+        },
+        "critical_note": "Most critical phase 45-65 DAS (flowering). Yield reduced considerably if moisture stressed."
+      },
+
+      "harvest": {
+        "timing": "Husk sheath turns yellow and dry; seeds become fairly hard and dry",
+        "method": "Tear off cob sheath, remove cobs. Dry cobs in sun. Thresh with mechanical thresher or tractor. Winnow. Store dry grains in gunny bags."
+      }
+    },
+
+    "sugarcane": {
+      "scientific_name": "Saccharum officinarum",
+      "tamil_name": "கரும்பு",
+      "source": "agritech.tnau.ac.in/agriculture/sugarcrops_sugarcane.html",
+
+      "recommended_varieties": {
+        "early_factory": ["CO 658", "CO 62174", "CO 62198", "COC 671", "COC 771", "COC 772", "COC 8001", "COC 85061", "COC 86062", "COSi 86071", "COC 90063", "COC 91061", "COG 94077", "CO Si 95071", "COC 98061", "CO 86010", "CO 86249", "CoC 23", "CoC 24", "TNAU SC Si7"],
+        "early_jaggery": ["COC 671", "COC 771", "COC 772", "COC 773", "COC 8001", "COC 85061", "COC 86062", "COSi 86071", "COC 90063", "COC 91061", "COG 94077"],
+        "mid_factory": ["CO 62198", "CO 6304", "COC 774", "COC 775", "COC 8001", "COG 93076", "CO 85019", "COC 99061", "CO 86032", "COC (SC) 22", "TNAU SC Si 8"],
+        "late_factory": ["COC 8201", "COC 778", "COC 779", "CO 419", "CO 740", "CO 658", "COG 93076", "CO 85019", "COC 99061", "CO 86032", "COC (SC) 22", "TNAU SC Si8"],
+        "special_features": {
+          "Co 86032": "Performs well in all soil types. Good quality high yield. Multi-ratooning. Self-detrashing. Higher recovery.",
+          "CoC 90063": "Non-lodging, high tillering, high yield, good quality. Drought and alkaline tolerant. Good ratooner.",
+          "Co 85019": "Drought tolerant. Resistant to red rot.",
+          "CoC (SC) 24": "High yielder and quality. Drought and saline tolerant. Moderately resistant to red rot.",
+          "TNAU SC Si7": "High yielder and quality. Drought and saline tolerant. Moderately resistant to red rot.",
+          "TNAU SC Si 8": "High yielder and quality. Tolerant to drought, water logging and problem soils. Resistant to red rot. Suited for mechanized cultivation."
+        }
+      },
+
+      "variety_performance": {
+        "note": "Duration in months for factory varieties",
+        "table_sample": [
+          "COC 671 — 10 months — 123.5 t/ha — 14.20% CCS",
+          "COC 771 — 10 months — 140.0 t/ha — 13.10% CCS",
+          "CO 86032 — 10-12 months — 110.0 t/ha — 13.0% CCS",
+          "TNAU SC Si7 — 10-11 months — 156 t/ha — 13.4% CCS",
+          "TNAU SC Si 8 — 11-12 months — 146 t/ha — 12.9% CCS"
+        ]
+      },
+
+      "seasons": {
+        "main_season": "December-May (entire state). Early: Dec-Jan; Mid: Feb-March; Late: April-May",
+        "special_season": "June-July (Trichy, Perambalur, Karur, Salem, Namakkal, Coimbatore) — use early varieties"
+      },
+
+      "seed_rate": "75,000 two-budded setts per hectare",
+
+      "sett_treatment": "Soak setts in 100 litres water with Carbendazim 50g + Malathion 200ml + Urea 1kg for 15 minutes. OR aerated steam at 50°C for 1 hour (grassy shoot disease). Treat with Azospirillum: 10 packets (2000g)/ha slurry, soak 15 minutes.",
+
+      "spacing": {
+        "standard": "80 cm between rows",
+        "drip_paired_row": "30 x 30 x 30 / 150 cm",
+        "mechanized_harvester": "150 + 30 cm paired row"
+      },
+
+      "fertilizer": {
+        "plant_crop_factory": "300 N : 100 P2O5 : 200 K2O kg/ha",
+        "ratoon_crop_factory": "300 + 25% extra N : 100 P2O5 : 200 K2O kg/ha",
+        "jaggery_plant_ratoon": "225 N : 62.5 P2O5 : 112.5 K2O kg/ha",
+        "basal": "Super phosphate 625 kg/ha along furrows. ZnSO4 37.5 kg/ha + FeSO4 100 kg/ha for deficient soils.",
+        "top_dressing_assured_water": "275 N + 112.5 K2O in three equal splits at 30, 60, 90 days",
+        "top_dressing_lift_irrigation": "225 N + 112.5 K2O in three equal splits at 30, 60, 90 days",
+        "drip_fertigation": "N and K injected in 10-12 equal splits from 15 to 150-180 DAP",
+        "pit_planting_fertigation": "14 equal splits from 15 DAP to 210 DAP; 25 kg N + 8 kg K2O per split"
+      },
+
+      "irrigation": {
+        "germination_phase": "0-35 days: shallow wetting 2-3 cm at shorter intervals",
+        "IW_CPE_ratios": "0.75 (tillering), 0.75 (grand growth), 0.50 (maturity)",
+        "intervals_sandy_soil": {
+          "tillering_36_100_days": "every 8 days",
+          "grand_growth_101_270_days": "every 8 days",
+          "maturity_271_harvest": "every 10 days"
+        },
+        "intervals_clay_soil": {
+          "tillering": "every 10 days",
+          "grand_growth": "every 10 days",
+          "maturity": "every 14 days"
+        },
+        "drip": "once every 3 days based on evapotranspiration demand"
+      },
+
+      "harvest": {
+        "timing": "Early varieties: harvest at 10-11 months. Mid-season: 11-12 months. Harvest at peak maturity.",
+        "maturity_test": "Hand refractometer brix survey: 18-20% brix = optimum maturity. Top-bottom ratio 1:1.",
+        "pre_harvest": "Spray sodium metasilicate 4 kg/ha in 750 litres at 6, 8, and 10 months after planting (ripener).",
+        "method": "Cut cane to ground level for both plant and ratoon crops."
+      }
+    },
+
+    "cotton": {
+      "scientific_name": "Gossypium hirsutum / Gossypium barbadense",
+      "tamil_name": "பருத்தி",
+      "source": "agritech.tnau.ac.in/agriculture/agri_seasonandvarieties_cotton.html and sub-pages",
+
+      "recommended_varieties": {
+        "winter_irrigated": {
+          "season": "August-September sowing",
+          "duration": "150-160 days",
+          "districts": "Coimbatore, Erode, Tirupur, Namakkal, Salem, Dharmapuri, Krishnagiri, Madurai, Dindigul, Theni, Cuddalore, Villupuram, Trichy, Kallakurichi",
+          "varieties": ["MCU 5", "CO 14", "CO 17", "Suvin (barbadense)", "Suraksha (CICR H 36)", "Suraj", "Surabhi", "CCH 2623", "Subiksha", "Sunantha", "Nano"]
+        },
+        "winter_rainfed": {
+          "season_north": "August-September",
+          "season_south": "September-October",
+          "duration": "140-150 days",
+          "districts": "Ariyalur, Perambalur, Salem, Namakkal, Kallakurichi, Thoothukudi, Tenkasi, Madurai, Ramanathapuram, Virudhunagar, Sivagangai",
+          "varieties": ["KC 3", "CO 17", "K 12"]
+        },
+        "summer_irrigated": {
+          "season": "February-March sowing",
+          "duration": "150-160 days",
+          "districts": "Erode, Ramanathapuram, Sivagangai, Theni, Salem, Thoothukudi, Virudhunagar, Tirunelveli, Tenkasi, Madurai, Dindigul, Thanjavur, Trichy, Tiruvarur",
+          "varieties": ["SVPR 2", "SVPR 4", "SVPR 6", "MCU 5", "CO 14", "CO 17", "Surabhi", "Suraj", "Suraksha", "Nano"]
+        },
+        "rice_fallow": {
+          "season": "February-March sowing",
+          "duration": "125-135 days",
+          "districts": "Thanjavur, Tiruvarur, Nagapattinam, parts of Trichirapalli, Perambalur, Karur, Cuddalore, Villupuram",
+          "varieties": ["MCU 7", "CO 17"]
+        }
+      },
+
+      "seed_treatment": {
+        "acid_delinting": "Add concentrated sulphuric acid @ 100 ml per kg fuzzy seed. Stir vigorously with wooden stick for 2-3 minutes until seed coat turns coffee brown. Wash 4-5 times. Shade dry.",
+        "pre_sowing": "Treat delinted seeds with Beauveria bassiana + Bacillus subtilis + Trichoderma asperellum each @ 10g/kg seed (day before sowing). OR TNAU Vidhai Amirtham @ 11 ml/kg seeds.",
+        "biofertilizers_carrier": "Azospirillum + Phosphobacteria (or Azophos) + SSB each @ 400g/acre using rice gruel 30 min before sowing",
+        "biofertilizers_liquid": "50 ml each of Azospirillum, Phosphobacteria (or Azophos), SSB per acre, 30 min before sowing"
+      },
+
+      "seed_rate": {
+        "hirsutum_varieties_fuzzy": "6.00 kg/acre",
+        "hirsutum_varieties_delinted": "3.0 kg/acre",
+        "Suvin_naked": "2.40 kg/acre",
+        "hybrids_fuzzy": "1.00 kg/acre",
+        "hybrids_delinted": "0.8 kg/acre"
+      },
+
+      "spacing": {
+        "hirsutum_pure_crop": "75 x 30 cm",
+        "barbadense_pure_crop": "90 x 45 cm",
+        "hybrid_pure_crop": "120 x 60 cm",
+        "hirsutum_intercrop_within_paired": "60 cm, between paired 90 cm, between plants 30 cm",
+        "barbadense_intercrop": "80 cm within, 100 cm between, 45 cm plants",
+        "hybrid_intercrop": "100 cm within, 140 cm between, 60 cm plants"
+      },
+
+      "sowing": "Dibble seeds at 4-5 cm depth on side of ridge at 2/3 height from top. Varieties: 3 fuzzy / 2 delinted seeds per hole. Hybrids: 2 fuzzy / 1 delinted per hole. Gap fill on 10th day. Thin on 15th day.",
+
+      "fertilizer": {
+        "varieties_per_acre": "32 N : 16 P2O5 : 16 K2O kg/acre",
+        "hybrids_per_acre": "48 N : 24 P2O5 : 24 K2O kg/acre",
+        "varieties_per_ha_approx": "80 N : 40 P2O5 : 40 K2O kg/ha",
+        "hybrids_per_ha_approx": "120 N : 60 P2O5 : 60 K2O kg/ha",
+        "split_varieties": "Basal: 50% N + 50% K + full P. Top dressing: 50% N + 50% K at 40-45 DAS.",
+        "split_hybrids": "Basal: 1/3 N + 1/3 K + full P. Top dressing: 1/3 N + 1/3 K at 40-45 DAS; 1/3 N + 1/3 K at 60-65 DAS.",
+        "micronutrients": "5 kg micronutrient mixture (Dept. of Agriculture TN) mixed with sand to 20 kg per acre. OR TNAU MN mixture 5 kg/acre (varieties), 6 kg/acre (hybrids) as enriched FYM.",
+        "biocontrol_soil": "Bacillus subtilis + Trichoderma asperellum each @ 1 kg/acre mixed with 100 kg FYM at last plough"
+      },
+
+      "irrigation": {
+        "initial": "Irrigate immediately after sowing. Life irrigation on 5th day.",
+        "schedule": "Twice during vegetative phase (16-44 days), five times during flowering phase (45-100 days hybrids / 87 days varieties), five times during maturity phase (beyond 100 days hybrids / 88 days varieties)",
+        "total_approx": "13 irrigations",
+        "critical_stages": "Square formation and boll maturity stage"
+      },
+
+      "harvest": {
+        "timing": "Harvest at first opening of bolls. Pick 4-5 times per season.",
+        "note": "Avoid picking wet bolls — damages quality."
+      }
+    },
+
+    "groundnut": {
+      "scientific_name": "Arachis hypogaea",
+      "tamil_name": "நிலக்கடலை",
+      "source": "agritech.tnau.ac.in/agriculture/agri_cropproduction_oilseeds index ground nut.html and sub-pages",
+
+      "recommended_varieties_note": "TNAU recommends varieties by district and season on a separate page not fully retrieved. Standard TNAU-recommended varieties for Tamil Nadu include TMV 2, Co 6, VRI 2, VGT 1, K 6, ICGS 76, ICGS 11, TPG 41, VRI (Gn) 6. Bold-seeded varieties require higher seed rate.",
+
+      "seed_rate": {
+        "varieties_kernels": "120 kg/ha",
+        "bold_seeded_varieties": "175 kg/ha"
+      },
+
+      "seed_treatment": {
+        "dormancy_breaking": "Soak in 200 ppm ethrel (equal volume) for 1 hour (dormant cultivars)",
+        "hardening": "Soak in 0.5% CaCl2 (50% seed volume) for 6 hours. OR coat with TNAU Vidhai Amirtham @ 11 ml/kg.",
+        "fungicide": "Carbendazim @ 2g/kg seeds. OR Trichoderma viride @ 4g/kg seeds (protects from root-rot and collar rot).",
+        "biofertilizer_carrier": "Rhizobium + Phosphobacteria each 1 kg/ha using rice gruel, shade dry 30 min before sowing",
+        "biofertilizer_liquid": "125 ml each of Rhizobium + Phosphobacteria per ha, shade dry 30 min before sowing",
+        "PPFM_foliar": "Spray PPFM @ 500 ml/ha on 35 and 70 DAS"
+      },
+
+      "spacing": {
+        "standard": "30 x 10 cm",
+        "bud_necrosis_prevalent": "15 x 15 cm"
+      },
+
+      "sowing": "Dibble seeds at 4 cm depth in adjacent to basal fertilizer applied row line.",
+
+      "fertilizer": {
+        "blanket": "25 N : 50 P2O5 : 75 K2O kg/ha",
+        "gypsum": "400 kg/ha at 45 days after sowing. Avoid in calcareous soils. Encourages pod formation and better filling.",
+        "gypsum_note": "Gypsum @ 50% basal reduces Kalahasti malady and pod scab nematode.",
+        "calcareous_soils": "40 kg elemental sulphur + 50 kg FeSO4 + 12.5 t FYM/ha",
+        "micronutrients": "TNAU MN mixture @ 12.5 kg/ha as enriched FYM (1:10 ratio). Apply on soil surface immediately after sowing — do NOT incorporate.",
+        "foliar": "TNAU Groundnut Rich @ 5 kg/ha in 500 litres at peak flowering (35 DAS) and pod development (45 DAS)",
+        "combined_nutrient_spray": "DAP 2.5 kg + ammonium sulphate 1 kg + borax 0.5 kg soaked in 37 litres overnight; filter and make to 500 litres/ha; spray at 25 and 35 DAS"
+      },
+
+      "irrigation": {
+        "schedule": "Sowing or pre-sowing; life irrigation 4-5 DAS; one at vegetative; two at flowering; one-two at pegging; two-three at pod development",
+        "IW_CPE_ratios": "0.40 IW/CPE (vegetative phase), 0.60 IW/CPE (reproductive phase)",
+        "critical_stages": "Pegging, flowering, and pod development — moisture deficit severely affects economic yield",
+        "water_saving": "Sprinkler irrigation saves 30% water"
+      },
+
+      "harvest": {
+        "timing": "70-75% of pods turn brown inside (scratch test)",
+        "method": "Lift with spade or groundnut digger. Dry in shade 3-4 days. Thresh. Target moisture 9% for storage."
+      }
+    }
+  }
+}

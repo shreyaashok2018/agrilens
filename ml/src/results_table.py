@@ -52,11 +52,39 @@ def _ensure_header():
         )
 
 
+def _existing_experiment_crop_keys() -> set[tuple[str, str]]:
+    """Return (experiment_name, crop) pairs already recorded in results_log.csv."""
+    if not RESULTS_CSV.exists():
+        return set()
+    with open(RESULTS_CSV, newline="") as f:
+        reader = csv.DictReader(f)
+        return {(row["experiment_name"], row["crop"]) for row in reader}
+
+
 def append_rows(rows: list[dict]) -> None:
+    """Append rows to results_log.csv.
+
+    Skips any row whose (experiment_name, crop) pair is already present — so
+    re-running the same named experiment a second time won't create duplicates.
+    If you intentionally want to overwrite a previous run's results (e.g. after
+    changing hyperparameters but keeping the same name), rename the experiment
+    first or delete the old rows from results_log.csv by hand.
+    """
     _ensure_header()
+    existing = _existing_experiment_crop_keys()
+    new_rows = [
+        r for r in rows
+        if (r.get("experiment_name", ""), r.get("crop", "")) not in existing
+    ]
+    if not new_rows:
+        print(
+            "⚠  results_log.csv already contains rows for this experiment — "
+            "nothing written. Rename the experiment in config.json to log a new run."
+        )
+        return
     with open(RESULTS_CSV, "a", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=COLUMNS)
-        for r in rows:
+        for r in new_rows:
             writer.writerow({c: r.get(c, "") for c in COLUMNS})
 
 

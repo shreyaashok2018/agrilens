@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/farmer_profile.dart';
 import '../services/profile_service.dart';
 import '../services/api_service.dart';
+import '../services/app_events.dart';
 import 'home_screen.dart';
 import 'advisories_screen.dart';
 import 'profile_screen.dart';
@@ -29,6 +30,11 @@ class _NavShellState extends State<NavShell> {
   void initState() {
     super.initState();
     _profile = widget.profile;
+    // Heal the voicebot's profile copy: syncs made offline reach Firestore
+    // automatically, but the voicebot's GCS copy is plain HTTP — re-push it
+    // on every launch so it can't stay stale for long.
+    ApiService().syncProfile(_profile).ignore();
+    AppEvents.log('app_open', tag: _profile.language);
   }
 
   /// Flip language and persist to Firestore + voicebot.
@@ -36,6 +42,7 @@ class _NavShellState extends State<NavShell> {
     setState(() {
       _profile.language = _profile.language == 'ta' ? 'en' : 'ta';
     });
+    AppEvents.log('lang_toggle', tag: _profile.language);
     ProfileService.save(_profile).ignore();
     ApiService().syncProfile(_profile).ignore();
   }
@@ -129,7 +136,10 @@ class _NavShellState extends State<NavShell> {
       // ── Bottom navigation ─────────────────────────────────────────────────
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
+        onDestinationSelected: (i) {
+          setState(() => _tab = i);
+          AppEvents.log('tab_view', tag: const ['vaani', 'advisories', 'profile'][i]);
+        },
         backgroundColor: Colors.white,
         indicatorColor: const Color(0xFFD1F0D9),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,

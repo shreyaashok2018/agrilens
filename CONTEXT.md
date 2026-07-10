@@ -52,10 +52,12 @@ Flutter app  ──  POST /voice /text /tts /profile /delete_account  ──►
                                 Google Cloud TTS           GCS bucket: agrilens-all
                                    (Tamil speech)
                                                                     │
-                                             farmers/{uid}/context.json
-                                             farmers/{uid}/audio/YYYY-MM-DD/{session}.wav
-                                             farmers/{uid}/transcripts/YYYY-MM-DD.jsonl
-                                             deleted_farmers/{uid}/  (post-deletion archive)
+                                    {env} = prod (real farmers) | demo (team/testing)
+                                             farmers/{env}/{uid}/context.json
+                                             farmers/{env}/{uid}/audio/YYYY-MM-DD/{session}_{HHMMSS}_{rand}.wav
+                                             farmers/{env}/{uid}/transcripts/YYYY-MM-DD.jsonl
+                                             deleted_farmers/{env}/{uid}/  (post-deletion archive)
+                                             metrics/{env}/YYYY-MM-DD.jsonl  (per-request technical stats)
 ```
 
 ### Key design decisions
@@ -64,7 +66,11 @@ Flutter app  ──  POST /voice /text /tts /profile /delete_account  ──►
 - **Firestore is source of truth for profile.** GCS `context.json` is the voicebot's working copy; synced on every profile save.
 - **LLM uses function calling, not RAG.** Gemini MUST call tools before answering factual questions. Cannot hallucinate crop advisories — tools return explicit "not available" signals.
 - **Bilingual throughout.** Tamil is primary. Language toggle (ta/en) always visible; flips all UI strings instantly.
-- **Voice on web via WEBM_OPUS.** Flutter's `record` package `startStream()` triggers browser MediaRecorder. STT auto-detects format via magic bytes.
+- **Offline-first profile.** Firestore offline persistence is enabled on all platforms (main.dart): profile
+  reads serve from the on-device cache and offline edits queue + auto-sync when signal returns. Voice
+  queries inherently need network (cloud STT/LLM); the voicebot's GCS profile copy is re-pushed on every
+  app launch to heal syncs missed while offline.
+- **Voice on web via WEBM_OPUS.** Flutter's `record` package `start()`/`stop()` drives the browser MediaRecorder; `stop()` returns a blob URL whose bytes are fetched. (`startStream()` is NOT supported by record's web implementation.) STT auto-detects format via magic bytes.
 
 ---
 
@@ -85,35 +91,32 @@ Flutter app  ──  POST /voice /text /tts /profile /delete_account  ──►
 ```
 agrilens/
 ├── CONTEXT.md                           ← this file
+├── README.md                            ← public-facing overview (keep updated!)
+├── DATA_REQUIREMENTS.md                 ← verified-data sourcing checklist
 ├── firebase.json                        ← hosting config + cache headers
 ├── firestore.rules                      ← Firestore security rules
-├── AgriLens_Consent_Form_v2_DRAFT.docx  ← DPDPA consent form (pending TDU ethics review)
-├── datasets/
-│   ├── climate_data.json                ← Vellore agromet data (static)
-│   ├── crop_list.json
-│   ├── market_data.json
-│   └── soil_data.json
+├── AgriLens_Consent_Form_v3_DRAFT.docx  ← DPDPA consent form (pending TDU ethics review)
+├── AgriLens_Human_Evaluator_Guide_v2.docx ← human-evaluation protocol
 ├── services/
-│   └── voicebot/                        ← FastAPI backend (Cloud Run)
-│       ├── main.py                      ← all endpoints
-│       ├── stt.py                       ← Google Cloud Speech, auto-detects format
-│       ├── tts.py                       ← Google Cloud TTS
-│       ├── llm.py                       ← Gemini function-calling loop
-│       ├── farmer_memory.py             ← GCS read/write, profile upsert, snippet store
-│       ├── audio_deidentify.py          ← McAdams spectral warp + pitch shift
-│       ├── deidentify.py                ← text PII redaction
-│       ├── session.py                   ← in-memory conversation history
-│       ├── data_sources.py              ← advisory data loaders (GCS JSON)
-│       ├── advisory_handler.py          ← advisory request routing
-│       ├── requirements.txt
-│       ├── Dockerfile
-│       ├── test_cli.py                  ← local CLI for testing
-│       └── tests/                       ← pytest suite (GCP SDKs stubbed; runs offline)
-├── backend/                             ← older read-only advisory API (GET /advisories etc.)
-├── frontend/                            ← legacy Vite/React web client (pre-Flutter)
+│   ├── voicebot/                        ← FastAPI backend (Cloud Run)
+│   │   ├── main.py                      ← all endpoints (auth, voice, text, tts, advisories)
+│   │   ├── model_registry.py            ← VOICEBOT_MODEL toggle: 10 LLMs, 5 providers
+│   │   ├── llm.py                       ← function-calling loop (Gemini native + OpenAI-format)
+│   │   ├── stt.py                       ← Google Cloud Speech, auto-detects format + language
+│   │   ├── tts.py                       ← Edge neural TTS (free) with Google fallback
+│   │   ├── data_sources.py              ← bulletin, weather, mandi prices, TNAU fallback
+│   │   ├── farmer_memory.py             ← GCS read/write, profile upsert, snippet store
+│   │   ├── audio_deidentify.py          ← McAdams spectral warp + pitch shift
+│   │   ├── deidentify.py                ← text PII redaction
+│   │   ├── session.py                   ← in-memory conversation history
+│   │   ├── data/generic_advice.json     ← curated TNAU/ICAR fallback data
+│   │   ├── requirements.txt / Dockerfile
+│   │   ├── test_cli.py                  ← local CLI for testing
+│   │   └── tests/                       ← pytest suite (GCP SDKs stubbed; runs offline)
+│   ├── eval/                            ← 10-model benchmarks (see eval/INSTRUCTIONS.md)
+│   ├── pdf_pipeline/                    ← agromet PDF → Gemini → processed/vellore/latest.json
+│   └── agromet_scraper/                 ← scrapes govt agromet bulletins into GCS (6-hourly)
 ├── ml/                                  ← crop-risk model experiments (config-driven runs)
-├── services/pdf_pipeline/               ← agromet PDF → Gemini → processed/vellore/latest.json
-├── services/agromet_scraper/            ← scrapes govt agromet bulletins into GCS
 └── mobile/                              ← Flutter app (mobile/test/ has model unit tests)
     ├── pubspec.yaml
     └── lib/
@@ -129,11 +132,11 @@ agrilens/
         │   ├── platform_file_mobile.dart
         │   └── platform_file_web.dart
         └── screens/
-            ├── auth_screen.dart         ← phone OTP + DPDPA consent checkbox
+            ├── auth_screen.dart         ← phone OTP + DPDPA consent + language toggle
             ├── onboarding_screen.dart   ← 4-step profile wizard
             ├── nav_shell.dart           ← AppBar + bottom nav + IndexedStack
             ├── home_screen.dart         ← Vaani voice chat
-            ├── advisories_screen.dart   ← advisories tab (placeholder)
+            ├── advisories_screen.dart   ← live weather + mandi prices + govt bulletin
             └── profile_screen.dart      ← editable profile + delete account
 ```
 
@@ -188,9 +191,10 @@ agrilens/
 
 ### `services/audio_service.dart`
 Recording:
-- **Web**: `startRecording()` calls `AudioRecorder.startStream(RecordConfig(encoder: AudioEncoder.opus,
-  numChannels: 1))`. Browser MediaRecorder outputs WEBM_OPUS. Chunks collected via StreamSubscription
-  into `_webChunks`. `stopRecording()` cancels sub, calls `_recorder.stop()`, concatenates chunks.
+- **Web**: `startRecording()` calls `AudioRecorder.start(RecordConfig(encoder: AudioEncoder.opus,
+  numChannels: 1), path: '')` — MediaRecorder outputs WEBM_OPUS. `stopRecording()` gets a `blob:` URL
+  from `_recorder.stop()` and fetches its bytes over HTTP. (`startStream()` throws
+  "Stream not supported" on web — mobile-only API.)
 - **Mobile**: `startRecording()` writes WAV (16kHz, mono) to temp file path. `stopRecording()` reads +
   deletes file, returns bytes.
 - `mimeType` getter: `'audio/webm'` on web, `'audio/wav'` on mobile.
@@ -242,12 +246,12 @@ TTS playback:
 - `_syncFromWidget()`: `_profile = widget.profile` + populate controllers. Called in `initState`.
 - `didUpdateWidget`: if `!identical(widget.profile, _profile)` → `setState(_syncFromWidget + _changed=false)`.
   Else if language changed → update language only.
-- Chip interactions: `setState(() { _profile.primaryCrops.add/remove(key); _changed = true; })`.
-- `_save()`: cascade-assign text field values onto `_profile` → `ProfileService.save` → `ApiService.syncProfile`
-  (5s timeout) → `onProfileUpdated` callback → snackbar.
+- **Auto-save (no Save button)**: chip taps save immediately; text fields save 900ms after typing
+  pauses (debounced). A small status pill shows Saving…/Saved/"Saved on phone — will sync when
+  online". Save = Firestore write with 3s timeout; a timeout means offline → the write is already
+  queued in the local cache and syncs automatically (offline persistence).
 - **Delete account**: two confirmation dialogs → `ApiService.deleteAccount(uid)` → Firestore delete →
   Firebase Auth delete (handle `requires-recent-login`) → `clearSession()` + `signOut()`.
-- Save button only visible when `_changed == true`.
 
 ---
 
@@ -324,7 +328,7 @@ Schema:
 Key functions:
 - `load_context(farmer_id)` → `{profile, snippets}`
 - `upsert_profile(farmer_id, **updates)` → merge profile fields
-- `store_audio(farmer_id, wav_bytes, session_id)` → `audio/YYYY-MM-DD/{session}.wav`
+- `store_audio(farmer_id, wav_bytes, session_id)` → `audio/YYYY-MM-DD/{session}_{HHMMSS}_{rand}.wav` (unique per turn — session-only names overwrote each other)
 - `store_transcript(farmer_id, query, response)` → de-identify both → append to `transcripts/YYYY-MM-DD.jsonl`
 - `add_snippet(farmer_id, text, crop, category)` → append, capped at 200
 - `extract_and_store_facts(farmer_id, query, response)` → Gemini JSON extraction → add_snippet each fact
@@ -420,9 +424,10 @@ object), calls `setState(() { _syncFromWidget(); _changed = false; })`.
 ### 3. Voice button not working on web (FIXED)
 **Root cause**: `AudioService.startRecording()` had `if (kIsWeb) throw Exception(...)` at the top.
 
-**Fix**: Removed the guard. Web path now uses `AudioRecorder.startStream()` with `AudioEncoder.opus`,
-collects WEBM_OPUS chunks via StreamSubscription. `stopRecording()` concatenates chunks. `mimeType`
-getter returns `'audio/webm'` on web. Backend STT already auto-detects WEBM via magic bytes.
+**Fix (superseded July 2026)**: The first fix used `AudioRecorder.startStream()`, but record's web
+implementation doesn't support streaming and throws "Stream not supported" at runtime. Current fix:
+web uses `start()`/`stop()` (MediaRecorder → blob URL → fetch bytes). `mimeType` getter returns
+`'audio/webm'` on web. Backend STT auto-detects WEBM via magic bytes.
 
 ### 4. GCS context.json not updating with new profile fields (FIXED)
 **Root cause**: `FarmerProfile.toApiJson()` was missing village, taluk, livestock. `ProfileUpdate`
@@ -543,6 +548,7 @@ gcloud run deploy agrilens-voicebot \
   --project agrilens-498715 \
   --allow-unauthenticated \
   --memory 1Gi \
+  --no-cpu-throttling \
   --set-env-vars "GCS_BUCKET=agrilens-all,GCP_PROJECT=agrilens-498715,ALERT_EMAIL=ee25b126@smail.iitm.ac.in"
 ```
 
@@ -567,6 +573,12 @@ firebase deploy --only hosting,firestore:rules
 | `GEMINI_API_KEY` | (none) | If set: API key auth. Else: Vertex AI workload identity (used on Cloud Run) |
 | `ALLOWED_ORIGINS` | Firebase URLs + localhost | CORS allow list |
 | `FIREBASE_PROJECT` | `agrilens-498715` | Firebase project whose ID tokens are accepted (token audience) |
+| `DATA_GOV_API_KEY` | (none) | data.gov.in key for Agmarknet mandi prices; without it, price questions redirect to the helpline |
+| `VOICEBOT_MODEL` | `gemini-2.5-flash` | Eval toggle — any name in `model_registry.py` (10 models, 5 providers). Unknown names fall back to the default with an error log |
+| `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `GROQ_API_KEY` / `OPENROUTER_API_KEY` | (none) | Provider key for the selected model — only the active provider's key is needed |
+| `TTS_ENGINE` | `edge` | `edge` (free Microsoft neural Tamil voice, ta-IN-Pallavi) or `google`. Edge failures auto-fallback to Google |
+| `APP_ENV` | auto | Data environment: `prod` on Cloud Run (auto-detected via `K_SERVICE`), `demo` elsewhere. Splits ALL GCS data: `farmers/{env}/…`, `deleted_farmers/{env}/…`, and `metrics/{env}/YYYY-MM-DD.jsonl` (single daily file; appends are made concurrency-safe with GCS generation preconditions, so no line is lost) |
+| `DEMO_PHONE_NUMBERS` | test number only | Comma-separated `+91…` numbers of team testers; ALL their data (context, audio, transcripts, metrics) lands under `demo/` even in production, keeping field data farmers-only |
 | `REQUIRE_AUTH` | `1` | Set to `0` ONLY for local dev — disables Firebase token verification |
 | `PORT` | `8080` | uvicorn port |
 

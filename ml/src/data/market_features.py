@@ -1,32 +1,39 @@
 """
-Market price feature aggregation — vellore_weekly_market.csv
-==============================================================
-Raw file: district, week (ISO week 1-53), year, crop, market, market_price,
-          price_change_pct, volatility. One row per (week, crop, market).
+Market price feature aggregation — two complementary sources
+=============================================================
 
-This module turns that weekly/multi-market file into ONE ROW PER YEAR per
-crop, using the FULL TRAILING YEAR of weekly prices before each sowing
-decision — not a short 2-3 month snapshot. Same idea as the climate presow
-windows in train_v1.py: a farmer deciding what to plant in June is informed
-by a whole year of price history leading up to that point, not just the
-last few weeks.
+SOURCE A: market_analyzed_1966-2002.csv  (NEW)
+  Annual harvest price data from ICRISAT/govt records for North Arcot /
+  Vellore district.  One row per year, one column per crop.
+  Missing values encoded as -1.0 (sentinel → treated as NaN here).
+  Provides: harvest price (Rs/quintal), YoY price change %, annual volatility.
 
-  presow_kharif = every weekly price point from the 12 months ending May
-                  (last June through this May) → before June/July sowing
-  presow_rabi   = every weekly price point from the 12 months ending Sep
-                  (last Oct through this Sep)   → before Oct/Nov sowing
+  Pre-sowing interpretation: the harvest price for year Y is the best proxy
+  a farmer has for what prices might look like in year Y+1.  We therefore
+  LAG prices by one year — presow features for year Y use year Y-1 harvest
+  prices.  Change % and volatility are taken from year Y directly (they
+  reflect the year's trajectory, which is known by sowing time).
 
-Both windows reach back into the previous calendar year. We still need ONE
-number per year per crop to merge into the yield/climate dataset (each
-training row = one year), so each window's ~52 weekly price points are
-summarised into a few statistics — mean, latest value, and a simple trend
-(end minus start) — rather than collapsed into a single average like before.
-That keeps far more of the signal than one flat number while still fitting
-the "one row per year" shape the model needs.
+SOURCE B: vellore_weekly_market.csv  (existing)
+  Weekly price data for 2003-present.  Aggregated into trailing-12-month
+  pre-sowing windows exactly as before (no change to that logic).
 
-This file makes no assumption about which years are present in the CSV —
-whatever years/crops/markets are in vellore_weekly_market.csv get used, so
-swapping in a longer-history file (e.g. back to 1971) needs no code changes.
+MERGE STRATEGY:
+  The two sources are concatenated — historical covers 1966-2002, weekly
+  covers 2003+.  They don't overlap.  Before this addition, use_market=true
+  meant keeping only 2003-2017 rows (15 of 28) — a 46% row loss.  With
+  historical data the full 1990-2017 yield window is covered, so row count
+  is preserved.
+
+Both sources produce identical output column shapes:
+  presow_kharif_price_{crop}      — mean / lagged annual price
+  presow_kharif_price_last_{crop} — most recent price in window
+  presow_kharif_trend_{crop}      — price direction (change % or end-start)
+  presow_kharif_volatility_{crop} — price volatility in window
+  presow_rabi_* (same four)       — rabi sowing window equivalent
+
+For annual data kharif and rabi get the same values (only one price point
+per year), which is a simplification but far better than dropping the rows.
 """
 
 from __future__ import annotations
@@ -58,6 +65,108 @@ MARKET_CROP_TO_KEY = {
     # "sesame", "horse gram", "greengram", "banana", "blackgram"
 }
 
+# ── Historical CSV column mappings (market_analyzed_1966-2002.csv) ─────────────
+# Using PADDY price for rice (paddy = unprocessed rice, what farmers actually sell).
+# SUGARCANE GUR is the jaggery form — closest proxy for farm-gate sugarcane price.
+_HIST_PRICE_COL = {
+    "rice":          "PADDY HARVEST PRICE (Rs per Quintal)",
+    "sorghum":       "SORGHUM HARVEST PRICE (Rs per Quintal)",
+    "pearl_millet":  "PEARL MILLET HARVEST PRICE (Rs per Quintal)",
+    "maize":         "MAIZE HARVEST PRICE (Rs per Quintal)",
+    "finger_millet": "FINGER MILLET HARVEST PRICE (Rs per Quintal)",
+    "groundnut":     "GROUNDNUT HARVEST PRICE (Rs per Quintal)",
+    "sugarcane":     "SUGARCANE GUR HARVEST PRICE (Rs per Quintal)",
+    "cotton":        "COTTON KAPAS HARVEST PRICE (Rs per Quintal)",
+}
+_HIST_CHANGE_COL = {
+    "rice":          "PADDY PRICE CHANGE %",
+    "sorghum":       "SORGHUM PRICE CHANGE %",
+    "pearl_millet":  "PEARL MILLET PRICE CHANGE %",
+    "maize":         "MAIZE PRICE CHANGE %",
+    "finger_millet": "FINGER MILLET PRICE CHANGE %",
+    "groundnut":     "GROUNDNUT PRICE CHANGE %",
+    "sugarcane":     "SUGARCANE GUR PRICE CHANGE %",
+    "cotton":        "COTTON KAPAS PRICE CHANGE %",
+}
+_HIST_VOL_COL = {
+    "rice":          "PADDY VOLATILITY",
+    "sorghum":       "SORGHUM VOLATILITY",
+    "pearl_millet":  "PEARL MILLET VOLATILITY",
+    "maize":         "MAIZE VOLATILITY",
+    "finger_millet": "FINGER MILLET VOLATILITY",
+    "groundnut":     "GROUNDNUT VOLATILITY",
+    "sugarcane":     "SUGARCANE GUR VOLATILITY",
+    "cotton":        "COTTON KAPAS VOLATILITY",
+}
+_HIST_SENTINEL = -1.0   # missing-value encoding used throughout the historical CSV
+
+
+def _load_market_features_historical(data_dir: Path) -> pd.DataFrame:
+    """
+    Loads market_analyzed_1966-2002.csv and returns a DataFrame with the
+    same column shape as load_market_features() — one row per Year with
+    presow_kharif_* and presow_rabi_* feature columns for each crop.
+
+    Pre-sowing logic:
+      price / price_last  → previous year's harvest price (lag 1 year)
+                            A farmer in Jun/Oct of year Y saw year Y-1 prices.
+      trend               → YoY price change % for year Y (already in CSV)
+      volatility          → annual volatility for year Y (already in CSV)
+
+    Both kharif and rabi windows get identical values (annual data — no
+    intra-year resolution to distinguish June vs October sowing windows).
+
+    -1.0 sentinel → NaN throughout.
+    """
+    path = Path(data_dir) / "market_analyzed_1966-2002.csv"
+    if not path.exists():
+        return pd.DataFrame(columns=["Year"])
+
+    raw = pd.read_csv(path)
+    raw = raw.replace(_HIST_SENTINEL, float("nan"))
+    raw = raw.sort_values("Year").reset_index(drop=True)
+
+    crop_keys = list(_HIST_PRICE_COL.keys())
+    rows = []
+
+    for i, row in raw.iterrows():
+        year = int(row["Year"])
+        feat: dict = {"Year": year}
+
+        # Lag price by one row (previous year) — NaN for the first year
+        prev_price: dict[str, float | None] = {}
+        if i > 0:
+            prev_row = raw.iloc[i - 1]
+            for crop in crop_keys:
+                prev_price[crop] = prev_row.get(_HIST_PRICE_COL[crop])
+        else:
+            prev_price = {crop: float("nan") for crop in crop_keys}
+
+        for crop in crop_keys:
+            price     = prev_price[crop]
+            trend     = row.get(_HIST_CHANGE_COL[crop])
+            vol       = row.get(_HIST_VOL_COL[crop])
+
+            for season in ("presow_kharif", "presow_rabi"):
+                feat[f"{season}_price_{crop}"]       = round(price, 2)     if pd.notna(price) else None
+                feat[f"{season}_price_last_{crop}"]  = round(price, 2)     if pd.notna(price) else None
+                feat[f"{season}_trend_{crop}"]       = round(trend, 4)     if pd.notna(trend) else None
+                feat[f"{season}_volatility_{crop}"]  = round(vol,   4)     if pd.notna(vol)   else None
+
+        rows.append(feat)
+
+    out = pd.DataFrame(rows).sort_values("Year").reset_index(drop=True)
+    n_years  = out["Year"].nunique()
+    n_filled = int(out.drop(columns=["Year"]).notna().sum().sum())
+    n_total  = (len(out)) * (len(out.columns) - 1)
+    print(
+        f"Loaded historical market features: {n_years} years "
+        f"({int(out.Year.min())}-{int(out.Year.max())}), "
+        f"{n_filled}/{n_total} feature cells non-null "
+        f"(annual harvest price, lagged 1 year as pre-sowing proxy)"
+    )
+    return out
+
 
 def _iso_week_to_month(year: int, week: int) -> int | None:
     """Convert an (ISO year, ISO week) pair to the calendar month of that week's Monday."""
@@ -77,17 +186,24 @@ def load_market_features(data_dir: Path) -> pd.DataFrame:
       presow_kharif_volatility_<crop> mean weekly volatility, same window
       (and the same four for presow_rabi, 12 months ending Sep)
 
-    This keeps several summary stats per window instead of one flat average,
-    so a model can see level, recent value, AND direction of the pre-sowing
-    price trend — closer to "the full year of data," while still giving each
-    year-row a fixed-size feature vector (required for Ridge/RF to train on it).
-    """
-    path = Path(data_dir) / "vellore_weekly_market.csv"
-    if not path.exists():
-        print(f"⚠  {path.name} not found — skipping market features.")
-        return pd.DataFrame(columns=["Year"])
+    Automatically merges two sources:
+      1. market_analyzed_1966-2002.csv → annual data (lagged 1yr as pre-sowing proxy)
+      2. vellore_weekly_market.csv     → weekly data 2003+ aggregated into presow windows
 
-    df = pd.read_csv(path)
+    The two sources are non-overlapping in year range, so pd.concat is safe.
+    If either file is absent, the available source is used alone.
+    """
+    data_dir = Path(data_dir)
+    weekly_path = data_dir / "vellore_weekly_market.csv"
+    if not weekly_path.exists():
+        print(f"⚠  {weekly_path.name} not found — trying historical only.")
+        hist = _load_market_features_historical(data_dir)
+        if hist.empty:
+            print("⚠  No market data found at all — skipping market features.")
+        return hist
+
+    # ── Weekly source (2003+) ────────────────────────────────────────────────
+    df = pd.read_csv(weekly_path)
     df["crop_key"] = df["crop"].str.strip().str.lower().map(MARKET_CROP_TO_KEY)
     df = df.dropna(subset=["crop_key"])
 
@@ -123,11 +239,23 @@ def load_market_features(data_dir: Path) -> pd.DataFrame:
                     row[vol_col]   = round(sub["volatility"].mean(), 4)
         rows.append(row)
 
-    out = pd.DataFrame(rows).sort_values("Year").reset_index(drop=True)
+    weekly_df = pd.DataFrame(rows).sort_values("Year").reset_index(drop=True)
+
+    # ── Merge: historical (1966-2002) + weekly (2003+) ───────────────────────
+    hist_df = _load_market_features_historical(data_dir)
+    if not hist_df.empty:
+        # Align columns — historical may be missing some if a crop had no data
+        out = pd.concat([hist_df, weekly_df], ignore_index=True, sort=False)
+    else:
+        out = weekly_df
+
+    out = out.sort_values("Year").reset_index(drop=True)
     n_years = out["Year"].nunique()
+    yr_min, yr_max = int(out.Year.min()), int(out.Year.max())
     print(
-        f"Loaded market features: {n_years} years "
-        f"({int(out.Year.min())}-{int(out.Year.max())}), {len(MARKET_CROP_TO_KEY)} crops, "
+        f"Loaded market features: {n_years} years ({yr_min}-{yr_max}), "
+        f"{len(MARKET_CROP_TO_KEY)} crops — "
+        f"historical 1966-2002 (annual, lagged) + weekly 2003+, "
         f"trailing-12-month pre-sowing windows (mean/last/trend/volatility)"
     )
     return out

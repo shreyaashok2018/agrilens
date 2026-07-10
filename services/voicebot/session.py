@@ -34,6 +34,9 @@ class Session:
     session_id:  str
     history:     list = field(default_factory=list)   # list of {"role":..,"parts":..} dicts
     last_active: float = field(default_factory=time.monotonic)
+    # Technical stats from the most recent generate_response call on this
+    # session (tool rounds, tokens, …) — read by main.py for metrics logging.
+    last_stats:  dict = field(default_factory=dict)
 
 
 class SessionStore:

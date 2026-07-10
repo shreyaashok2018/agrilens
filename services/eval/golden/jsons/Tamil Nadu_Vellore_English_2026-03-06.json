@@ -1,0 +1,202 @@
+{
+  "district": "Vellore",
+  "bulletin_no": "019/2026",
+  "bulletin_date": "2026-03-06",
+  "forecast_period": "07.03.2026-11.03.2026",
+  "livestock_advisories": [
+    {
+      "animal": "sheep",
+      "animal_ta": "செம்மறி ஆடு",
+      "priority": "medium",
+      "category": "breeding",
+      "action_gov": "The ewes does which are ready for mating must be supplemented with leguminous fodder and energy rich fodder along with minerals mixture and vitamins before mating where is called flushing.",
+      "action_simple": "Provide leguminous fodder, energy-rich feed, mineral mixture and vitamins to sheep before mating (flushing).",
+      "action_ta": "இனச்சேர்க்கைக்கு தயாராக இருக்கும் செம்மறி ஆடுகளுக்கு இனச்சேர்க்கைக்கு முன் பயறுவகை தீவனம், சக்தி நிறைந்த தீவனம், தாது கலவை மற்றும் வைட்டமின்கள் கொடுங்க.",
+      "reason_gov": null,
+      "reason_simple": "Flushing improves breeding performance and reproductive success.",
+      "reason_ta": "இனப்பெருக்க திறனை அதிகரிக்க உதவும்."
+    },
+    {
+      "animal": "hen",
+      "animal_ta": "கோழி",
+      "priority": "low",
+      "category": "general",
+      "action_gov": "The water provided for poultry must be whole some and clean, moreover it must also be checked whether the water is up to the standard for drinking water.",
+      "action_simple": "Provide clean and safe drinking water to poultry and ensure its quality.",
+      "action_ta": "கோழிகளுக்கு சுத்தமான மற்றும் பாதுகாப்பான குடிநீர் கொடுத்து, அதன் தரத்தையும் சரிபார்த்துக்கோங்க.",
+      "reason_gov": null,
+      "reason_simple": "Clean drinking water helps maintain poultry health.",
+      "reason_ta": "சுத்தமான குடிநீர் கோழிகளின் ஆரோக்கியத்தை பாதுகாக்கும்."
+    },
+    {
+      "animal": "cattle",
+      "animal_ta": "பசுக்கள்",
+      "priority": "low",
+      "category": "nutrition",
+      "action_gov": "The dairy cattle must be supplemented with mineral mixture to enhance milk production.",
+      "action_simple": "Provide mineral mixture supplementation to dairy cattle.",
+      "action_ta": "பால் மாடுகளுக்கு தாது கலவை சேர்த்து கொடுங்க.",
+      "reason_gov": "to enhance milk production.",
+      "reason_simple": "to improve milk production.",
+      "reason_ta": "பால் உற்பத்தியை அதிகரிக்க."
+    },
+    {
+      "animal": "general",
+      "animal_ta": "கால்நடைகள்",
+      "priority": "high",
+      "category": "infestation",
+      "action_gov": "Grazing animals with jowl edema condition and pale eye mucosa must be immediately dewormed.",
+      "action_simple": "Immediately deworm grazing animals showing jowl edema and pale eye mucosa.",
+      "action_ta": "தாடை வீக்கம் மற்றும் வெளிறிய கண் சவ்வு அறிகுறிகள் உள்ள கால்நடைகளுக்கு உடனடியாக குடற்புழு நீக்க மருந்து கொடுங்க.",
+      "reason_gov": null,
+      "reason_simple": "These symptoms may indicate severe parasitic infestation.",
+      "reason_ta": "இந்த அறிகுறிகள் கடுமையான ஒட்டுண்ணி தாக்குதலை குறிக்கலாம்."
+    },
+    {
+      "animal": "pig",
+      "animal_ta": "பன்றி",
+      "priority": "medium",
+      "category": "weather",
+      "action_gov": "The mortality in piglets during this season may be prevented using heaters at appropriate temperature.",
+      "action_simple": "Use heaters at appropriate temperatures to protect piglets.",
+      "action_ta": "குட்டிப் பன்றிகளை பாதுகாக்க தேவையான அளவு வெப்பம் கிடைக்க ஹீட்டர் பயன்படுத்துங்க.",
+      "reason_gov": "to prevent mortality in piglets.",
+      "reason_simple": "to reduce piglet mortality during this season.",
+      "reason_ta": "குட்டிப் பன்றிகளின் இறப்பை குறைக்க."
+    },
+    {
+      "animal": "sheep",
+      "animal_ta": "செம்மறி ஆடு",
+      "priority": "medium",
+      "category": "breeding",
+      "action_gov": "This month is conducive for breeding in sheep, it may be allowed for mating this month.",
+      "action_simple": "Allow sheep for mating during this month.",
+      "action_ta": "இந்த மாதம் செம்மறி ஆடுகளை இனச்சேர்க்கைக்கு விடலாம்.",
+      "reason_gov": "This month is conducive for breeding in sheep.",
+      "reason_simple": "Current conditions are favourable for sheep breeding.",
+      "reason_ta": "தற்போதைய சூழ்நிலை செம்மறி ஆடு இனப்பெருக்கத்துக்கு ஏற்றதாக உள்ளது."
+    },
+    {
+      "animal": "general",
+      "animal_ta": "அசைபோடும் கால்நடைகள்",
+      "priority": "medium",
+      "category": "weather",
+      "action_gov": "The ruminants must not be allowed to graze in dew laden grass before sunrise.",
+      "action_simple": "Do not allow ruminants to graze on dew-covered grass before sunrise.",
+      "action_ta": "சூரியன் உதிக்கும் முன் பனித்துளி படிந்த புல்லில் அசைபோடும் கால்நடைகளை மேய விடாதீங்க.",
+      "reason_gov": null,
+      "reason_simple": "Dew-covered grass may adversely affect animal health.",
+      "reason_ta": "பனித்துளி படிந்த புல் கால்நடைகளின் உடல்நலத்தை பாதிக்கலாம்."
+    },
+    {
+      "animal": "rabbit",
+      "animal_ta": "முயல்",
+      "priority": "medium",
+      "category": "breeding",
+      "action_gov": "Rabbit may be allowed by mating now due to conductive environment rabbit will kindle more bunnies during these months due to which necessary reproductive management must be followed.",
+      "action_simple": "This is a suitable season for rabbit breeding. Follow proper breeding management practices.",
+      "action_ta": "இந்த காலம் முயல் இனப்பெருக்கத்துக்கு ஏற்றது. சரியான இனப்பெருக்க மேலாண்மை முறைகளை பின்பற்றுங்க.",
+      "reason_gov": "due to conductive environment rabbit will kindle more bunnies during these months.",
+      "reason_simple": "Current weather conditions support better reproduction in rabbits.",
+      "reason_ta": "தற்போதைய சூழ்நிலை முயல்களின் இனப்பெருக்கத்துக்கு ஏற்றதாக உள்ளது."
+    },
+    {
+      "animal": "hen",
+      "animal_ta": "கோழி",
+      "priority": "medium",
+      "category": "weather",
+      "action_gov": "The chicks must be given artificial heat (1 watt / chick or coal brooder for every 200 chicks for first 2 weeks of age).",
+      "action_simple": "Provide artificial heat to chicks during their first 2 weeks — 1 watt per chick, or one coal brooder for every 200 chicks.",
+      "action_ta": "குஞ்சுகளுக்கு முதல் 2 வாரங்களுக்கு போதுமான செயற்கை வெப்பம் கொடுங்க — ஒரு குஞ்சுக்கு 1 வாட் அல்லது 200 குஞ்சுகளுக்கு ஒரு கரி அடுப்பு.",
+      "reason_gov": null,
+      "reason_simple": "to protect chicks from cold stress.",
+      "reason_ta": "குளிர் பாதிப்பு வராம இருக்க."
+    }
+  ],
+  "crop_advisories": [
+    {
+      "crop": "rice",
+      "crop_ta": "நெல்",
+      "priority": "high",
+      "category": "pest",
+      "action_gov": "To manage them, spray carbosulfan 400 ml/ac or cartap hydrochloride 600 g/ac during morning or evening hours.",
+      "action_simple": "If leaf folder or stem borer attack is observed, spray carbosulfan 400 ml/ac or cartap hydrochloride 600 g/ac.",
+      "action_ta": "இலைச்சுருட்டுப் புழு அல்லது தண்டுப்புழு தாக்குதல் தெரிஞ்சா ஒரு ஏக்கருக்கு கார்போசல்பான் 400 மி.லி அல்லது கார்டாப் 600 கிராம் தெளிக்கவும்.",
+      "reason_gov": "Due to prevailing weather conditions leaf folder and stem borer infestation found in paddy crop.",
+      "reason_simple": "Current weather conditions favour leaf folder and stem borer infestation.",
+      "reason_ta": "தற்போதைய வானிலை இலைச்சுருட்டுப் புழு மற்றும் தண்டுப்புழு தாக்குதலுக்கு ஏற்றதாக உள்ளது."
+    },
+    {
+      "crop": "rice",
+      "crop_ta": "நெல்",
+      "priority": "high",
+      "category": "pest",
+      "action_gov": "To control spray chlorpyriphos 20% EC 500 ml/ac or phosalone 35 EC 600 ml/ac.",
+      "action_simple": "To control gall midge infestation, spray chlorpyriphos 20% EC 500 ml/ac or phosalone 35 EC 600 ml/ac.",
+      "action_ta": "நெல்லில் கால் மிட்ஜ் தாக்குதலை கட்டுப்படுத்த ஒரு ஏக்கருக்கு குளோர்பைரிபாஸ் 20% EC 500 மி.லி அல்லது பாசலோன் 35 EC 600 மி.லி தெளிக்கவும்.",
+      "reason_gov": "Due to prevailing weather conditions gall midge infestation is found in paddy crop.",
+      "reason_simple": "Current weather conditions favour gall midge infestation.",
+      "reason_ta": "தற்போதைய வானிலை கால் மிட்ஜ் தாக்குதலுக்கு ஏற்றதாக உள்ளது."
+    },
+    {
+      "crop": "rice",
+      "crop_ta": "நெல்",
+      "priority": "high",
+      "category": "pest",
+      "action_gov": "To control spray dinotefuran 20 SG @ 80 g/ac or pymetrozine 50% WG @ 120 g/ac or thiamethoxam 25 WG @ 40 g/ac with wetting agent.",
+      "action_simple": "To control brown planthopper infestation, spray dinotefuran 20 SG 80 g/ac or pymetrozine 50% WG 120 g/ac or thiamethoxam 25 WG 40 g/ac with wetting agent.",
+      "action_ta": "நெல்லில் பழுப்பு தத்துப்பூச்சி தாக்குதலை கட்டுப்படுத்த ஒரு ஏக்கருக்கு டினோடெஃபூரான் 20 SG 80 கிராம் அல்லது பைமெட்ரோசின் 50% WG 120 கிராம் அல்லது தயமெதாக்சாம் 25 WG 40 கிராம், நனைப்பான் சேர்த்து தெளிக்கவும்.",
+      "reason_gov": "Due to prevailing weather condition brown plant leafhopper infestation is found in paddy crop.",
+      "reason_simple": "Current weather conditions favour brown planthopper infestation.",
+      "reason_ta": "தற்போதைய வானிலை பழுப்பு தத்துப்பூச்சி தாக்குதலுக்கு ஏற்றதாக உள்ளது."
+    },
+    {
+      "crop": "sugarcane",
+      "crop_ta": "கரும்பு",
+      "priority": "high",
+      "category": "pest",
+      "action_gov": "To control follow integrated management practices including sett treatment, border monitoring and prophylactic insecticide spray.",
+      "action_simple": "Follow integrated management practices to control crown mealy bug in sugarcane.",
+      "action_ta": "கரும்பில் கிரவுன் மீலிபக் தாக்குதலை கட்டுப்படுத்த ஒருங்கிணைந்த மேலாண்மை முறைகளை பின்பற்றுங்க.",
+      "reason_gov": "Crown mealy bug observed in sugarcane field.",
+      "reason_simple": "Crown mealy bug infestation has been observed in sugarcane fields.",
+      "reason_ta": "கரும்பு வயலில் கிரவுன் மீலிபக் தாக்குதல் காணப்படுகிறது."
+    },
+    {
+      "crop": "sugarcane",
+      "crop_ta": "கரும்பு",
+      "priority": "high",
+      "category": "disease",
+      "action_gov": "If Pokkahboeng noticed, spray carbendazim 50 WP @ 2 g/lit or propiconazole 25 EC @ 2 ml/lit + sticking agent @ 1 ml/lit 3 times at 20 days interval.",
+      "action_simple": "If Pokkahboeng disease is noticed, spray carbendazim 50 WP 2 g/lit or propiconazole 25 EC 2 ml/lit with sticking agent 1 ml/lit, 3 times at 20-day intervals.",
+      "action_ta": "கரும்பில் போக்காபோயிங் நோய் தெரிஞ்சா ஒரு லிட்டருக்கு கார்பென்டாசிம் 50 WP 2 கிராம் அல்லது புரோபிகோனசோல் 25 EC 2 மி.லி, ஒட்டும் திரவம் 1 மி.லி சேர்த்து, 20 நாள் இடைவெளியில் 3 முறை தெளிக்கவும்.",
+      "reason_gov": "Pokkahboeng disease observed in sugarcane field.",
+      "reason_simple": "Pokkahboeng disease has been observed in sugarcane fields.",
+      "reason_ta": "கரும்பு வயலில் போக்காபோயிங் நோய் காணப்படுகிறது."
+    },
+    {
+      "crop": "banana",
+      "crop_ta": "வாழை",
+      "priority": "high",
+      "category": "disease",
+      "action_gov": "To control wilt in banana, apply Bacillus subtilis and Trichoderma viride @ 1 kg/acre or drenching with Bacillus subtilis 5 ml/litre.",
+      "action_simple": "To manage wilt disease in banana, apply Bacillus subtilis and Trichoderma viride 1 kg/acre, or drench with Bacillus subtilis 5 ml/litre.",
+      "action_ta": "வாழையில் வாடல் நோயை கட்டுப்படுத்த பேசில்லஸ் சப்டிலிஸ் மற்றும் டிரைக்கோடெர்மா விரிடே ஒரு ஏக்கருக்கு 1 கிலோ பயன்படுத்துங்க, அல்லது பேசில்லஸ் சப்டிலிஸ் ஒரு லிட்டருக்கு 5 மி.லி ஊற்றுங்க.",
+      "reason_gov": "To control wilt in banana.",
+      "reason_simple": "to manage wilt disease in banana.",
+      "reason_ta": "வாழையில் வாடல் நோயை கட்டுப்படுத்த."
+    },
+    {
+      "crop": "coconut",
+      "crop_ta": "தேங்காய்",
+      "priority": "high",
+      "category": "pest",
+      "action_gov": "For management farmers are advised to take up spray of Neem oil @ 3%.",
+      "action_simple": "Spray 3% neem oil to manage rugose spiralling whitefly infestation.",
+      "action_ta": "தேங்காயில் ரூகோஸ் ஸ்பைரலிங் வெள்ளை ஈ தாக்குதலை கட்டுப்படுத்த 3% வேப்பெண்ணெய் தெளிக்கவும்.",
+      "reason_gov": "In coconut there are possibilities of Rugose Spiraling whitefly infestation.",
+      "reason_simple": "There is a possibility of rugose spiraling whitefly infestation.",
+      "reason_ta": "ரூகோஸ் ஸ்பைரலிங் வெள்ளை ஈ தாக்குதல் ஏற்பட வாய்ப்பு உள்ளது."
+    }
+  ]
+}

@@ -1,0 +1,202 @@
+{
+  "district": "Vellore",
+  "bulletin_no": "010/2026",
+  "bulletin_date": "2026-02-03",
+  "forecast_period": "04.02.2026-08.02.2026",
+  "livestock_advisories": [
+    {
+      "animal": "general",
+      "animal_ta": "கால்நடைகள்",
+      "priority": "medium",
+      "category": "infestation",
+      "action_gov": "Livestock must be give medicated bath. Moreover dipping must be done on a sunny day.",
+      "action_simple": "Give medicated bath to your livestock and carry out dipping on a sunny day.",
+      "action_ta": "வெயில் நல்லா இருக்கிற நாள்ல உங்க கால்நடைகளுக்கு மருந்துக் குளியல் கொடுத்து டிப்பிங் செய்யுங்க.",
+      "reason_gov": "to avoid ectoparasite infestation.",
+      "reason_simple": "to prevent external parasite infestation in livestock.",
+      "reason_ta": "வெளிப்புற ஒட்டுண்ணி தொல்லை வராம இருக்க."
+    },
+    {
+      "animal": "general",
+      "animal_ta": "கால்நடைகள்",
+      "priority": "low",
+      "category": "nutrition",
+      "action_gov": "The surplus fodder available must be preserved as silage.",
+      "action_simple": "Preserve excess fodder as silage.",
+      "action_ta": "மிஞ்சுற பசுந்தீவனத்தை சிலேஜ் போட்டு சேமிச்சு வையுங்க.",
+      "reason_gov": "for summer feeding.",
+      "reason_simple": "to feed livestock during the summer season.",
+      "reason_ta": "கோடை காலத்துல கால்நடைகளுக்குத் தீவனமா பயன்படுத்த."
+    },
+    {
+      "animal": "general",
+      "animal_ta": "கால்நடைகள்",
+      "priority": "low",
+      "category": "general",
+      "action_gov": "The livestock must be provided in clean wholesome drinking water.",
+      "action_simple": "Provide clean and safe drinking water to livestock.",
+      "action_ta": "உங்க கால்நடைகளுக்கு சுத்தமான குடிநீர் கொடுங்க.",
+      "reason_gov": null,
+      "reason_simple": null,
+      "reason_ta": null
+    },
+    {
+      "animal": "general",
+      "animal_ta": "கால்நடைகள்",
+      "priority": "low",
+      "category": "housing",
+      "action_gov": "To prevent water stagnation proper drainage must be provided in livestock shelter.",
+      "action_simple": "Ensure proper drainage facilities in livestock shelters.",
+      "action_ta": "கால்நடை கொட்டகையில தண்ணீர் தேங்காம இருக்க நல்ல வடிகால் வசதி ஏற்படுத்துங்க.",
+      "reason_gov": "To prevent water stagnation.",
+      "reason_simple": "to prevent water stagnation around livestock shelters.",
+      "reason_ta": "கொட்டகை சுற்றி தண்ணீர் தேங்காம இருக்க."
+    },
+    {
+      "animal": "rabbit",
+      "animal_ta": "முயல்",
+      "priority": "high",
+      "category": "biosecurity",
+      "action_gov": "Scabies affected rabbits must be isolated and treated. The cage must be disinfected with flame gun.",
+      "action_simple": "Separate rabbits affected by scabies, provide treatment and disinfect their cages using a flame gun.",
+      "action_ta": "சொறி நோய் வந்த முயல்களை தனியா பிரிச்சு வச்சு சிகிச்சை கொடுத்து, கூண்டை ஃப்ளேம் கன் பயன்படுத்தி கிருமிநாசினி செய்யுங்க.",
+      "reason_gov": null,
+      "reason_simple": null,
+      "reason_ta": null
+    },
+    {
+      "animal": "pig",
+      "animal_ta": "பன்றி",
+      "priority": "medium",
+      "category": "weather",
+      "action_gov": "Newly born piglets must be protected from cold drafts.",
+      "action_simple": "Protect newborn piglets from cold air and drafts.",
+      "action_ta": "புதுசா பிறந்த குட்டிப் பன்றிகளை குளிர் காற்றிலிருந்து பாதுகாத்துக்கோங்க.",
+      "reason_gov": null,
+      "reason_simple": null,
+      "reason_ta": null
+    },
+    {
+      "animal": "pig",
+      "animal_ta": "பன்றி",
+      "priority": "low",
+      "category": "housing",
+      "action_gov": "To prevent the methane and ammonia accumulation in pig sty provision of proper ventilation is necessary.",
+      "action_simple": "Maintain proper ventilation in pig shelters.",
+      "action_ta": "பன்றி குடிலில் நல்ல காற்றோட்டம் இருக்கிறதா பார்த்துக்கோங்க.",
+      "reason_gov": "To prevent the methane and ammonia accumulation in pig sty.",
+      "reason_simple": "to avoid accumulation of methane and ammonia gases.",
+      "reason_ta": "தீங்கு விளைவிக்கும் வாயுக்கள் சேராம இருக்க."
+    },
+    {
+      "animal": "hen",
+      "animal_ta": "கோழி",
+      "priority": "medium",
+      "category": "weather",
+      "action_gov": "The chicks must be given artificial heat (1 watt / chick or coal brooder for every 200 chicks for first 2 weeks of age).",
+      "action_simple": "Provide artificial heating to chicks during their first 2 weeks — 1 watt per chick, or one coal brooder for every 200 chicks.",
+      "action_ta": "குஞ்சுகளுக்கு முதல் 2 வாரங்களுக்கு செயற்கை வெப்பம் கொடுங்க — ஒரு குஞ்சுக்கு 1 வாட், அல்லது 200 குஞ்சுகளுக்கு ஒரு கரி அடுப்பு.",
+      "reason_gov": null,
+      "reason_simple": "to protect young chicks from cold stress.",
+      "reason_ta": "குளிர் பாதிப்பு வராம இருக்க."
+    },
+    {
+      "animal": "hen",
+      "animal_ta": "கோழி",
+      "priority": "low",
+      "category": "nutrition",
+      "action_gov": "Add 5% shell grit in laying hens for optimum egg production.",
+      "action_simple": "Include 5% shell grit in feed for laying hens.",
+      "action_ta": "முட்டையிடும் கோழிகளுக்குத் தீவனத்துல 5% சிப்பித் துகள்கள் சேர்த்து கொடுங்க.",
+      "reason_gov": "for optimum egg production.",
+      "reason_simple": "to improve egg production.",
+      "reason_ta": "முட்டை உற்பத்தி அதிகரிக்க."
+    }
+  ],
+  "crop_advisories": [
+    {
+      "crop": "rice",
+      "crop_ta": "நெல்",
+      "priority": "high",
+      "category": "pest",
+      "action_gov": "To manage them, spray carbosulfan 400 ml/ac or cartap hydrochloride 600 g/ac during morning or evening hours.",
+      "action_simple": "If leaf folder or stem borer infestation is seen in paddy, spray carbosulfan 400 ml/ac or cartap hydrochloride 600 g/ac during morning or evening hours.",
+      "action_ta": "நெல் வயலில் இலைச்சுருட்டுப் புழு அல்லது தண்டுப்புழு தாக்குதல் தெரிஞ்சா காலை அல்லது மாலை நேரத்துல ஒரு ஏக்கருக்கு கார்போசல்பான் 400 மி.லி அல்லது கார்டாப் 600 கிராம் தெளிக்கவும்.",
+      "reason_gov": "Due to the weather conditions leaf folder and stem borer infestation found in paddy crop.",
+      "reason_simple": "Current weather conditions are favourable for leaf folder and stem borer infestation.",
+      "reason_ta": "தற்போதைய வானிலை காரணமாக இலைச்சுருட்டுப் புழு மற்றும் தண்டுப்புழு தாக்குதல் அதிகரிக்கிறது."
+    },
+    {
+      "crop": "rice",
+      "crop_ta": "நெல்",
+      "priority": "high",
+      "category": "disease",
+      "action_gov": "To manage the blast, spray tricyclazole 75% WP 200 g/acre or carbendazim 50 WP @ 200 g/acre or azoxystrobin 25 SC @ 200 ml/acre at morning or evening time.",
+      "action_simple": "If blast disease symptoms appear in paddy, spray tricyclazole 75% WP 200 g/acre, or carbendazim 50% WP 200 g/acre, or azoxystrobin 25% SC 200 ml/acre during morning or evening hours.",
+      "action_ta": "நெல் வயலில் பிளாஸ்ட் நோய் அறிகுறிகள் தெரிஞ்சா காலை அல்லது மாலை நேரத்துல ஒரு ஏக்கருக்கு டிரைசைக்ளசோல் 75% WP 200 கிராம், அல்லது கார்பென்டாசிம் 50% WP 200 கிராம், அல்லது அசாக்சிஸ்ட்ரோபின் 25% SC 200 மி.லி தெளிக்கவும்.",
+      "reason_gov": "Due to prevailing weather conditions favorable, blast infection is found in paddy crop.",
+      "reason_simple": "Current weather conditions favour blast disease in paddy.",
+      "reason_ta": "தற்போதைய வானிலை நெல்லில் பிளாஸ்ட் நோய் பரவ ஏற்றதாக உள்ளது."
+    },
+    {
+      "crop": "rice",
+      "crop_ta": "நெல்",
+      "priority": "medium",
+      "category": "monitoring",
+      "action_gov": "The farmers are advised to monitor the field, if symptoms are observed it's advised to spray Chlorantraniliprole 18.5% 150 ml/ha.",
+      "action_simple": "Monitor the paddy field regularly and, if stem borer or leaf folder symptoms are noticed, spray chlorantraniliprole 18.5% at 150 ml/ha.",
+      "action_ta": "நெல் வயலை அடிக்கடி கவனிச்சு பாருங்க. தண்டுப்புழு அல்லது இலைச்சுருட்டுப் புழு தாக்குதல் தெரிஞ்சா குளோரான்ட்ரானிலிப்ரோல் 18.5% ஒரு ஹெக்டேருக்கு 150 மி.லி தெளிக்கவும்.",
+      "reason_gov": "The forecasted weather may cause stem borer and leaf folder infestation in rice crop.",
+      "reason_simple": "The forecast weather may increase stem borer and leaf folder attack.",
+      "reason_ta": "வரவிருக்கும் வானிலை காரணமாக தண்டுப்புழு மற்றும் இலைச்சுருட்டுப் புழு தாக்குதல் அதிகரிக்க வாய்ப்பு உள்ளது."
+    },
+    {
+      "crop": "cotton",
+      "crop_ta": "பருத்தி",
+      "priority": "high",
+      "category": "disease",
+      "action_gov": "To control spot drench with carbendazim 1.0 g/l.",
+      "action_simple": "Drench around affected cotton plants with carbendazim at 1.0 g per litre of water.",
+      "action_ta": "பருத்தியில் வேர் அழுகல் அறிகுறிகள் தெரிஞ்சா ஒரு லிட்டர் தண்ணீருக்கு கார்பென்டாசிம் 1.0 கிராம் கரைசலை செடியின் அடிப்பகுதியில் ஊற்றுங்க.",
+      "reason_gov": "There are chances of cotton root rot infection.",
+      "reason_simple": "Weather conditions favour root rot disease in cotton.",
+      "reason_ta": "பருத்தியில் வேர் அழுகல் நோய் ஏற்பட வாய்ப்பு உள்ளது."
+    },
+    {
+      "crop": "cashew",
+      "crop_ta": "முந்திரி",
+      "priority": "medium",
+      "category": "pest",
+      "action_gov": "To control tea mosquito bug first spraying with thiamethoxam 25% WG (100 g/ha) at flushing stage, second spraying with chlorpyriphos 2.0 ml/lit at flowering and third spraying with profenophos 1.0 ml/lit at fruit set stage.",
+      "action_simple": "To control tea mosquito bug in cashew, spray thiamethoxam 25% WG 100 g/ha at flushing stage, chlorpyriphos 2.0 ml/lit at flowering, and profenophos 1.0 ml/lit at fruit set stage.",
+      "action_ta": "முந்திரியில் தேயிலை கொசுப் பூச்சியை கட்டுப்படுத்த — தளிர்விடும் நிலையில தயமெதாக்சாம் 25% WG 100 கிராம்/ஹெக்டேர், பூக்கும் நிலையில குளோர்பைரிபாஸ் 2.0 மி.லி/லிட்டர், காய்பிடிக்கும் நிலையில புரோஃபெனோபாஸ் 1.0 மி.லி/லிட்டர் தெளிக்கவும்.",
+      "reason_gov": null,
+      "reason_simple": "Tea mosquito bug infestation can reduce cashew yield.",
+      "reason_ta": "தேயிலை கொசுப் பூச்சி தாக்குதல் முந்திரி மகசூலை குறைக்கலாம்."
+    },
+    {
+      "crop": "banana",
+      "crop_ta": "வாழை",
+      "priority": "high",
+      "category": "disease",
+      "action_gov": "To control spray carbendazim 1.0 g/l or propiconazole 1.0 ml/l or mancozeb 2.5 g/l and sticking agent 1.0 ml/l at 10-15 day intervals.",
+      "action_simple": "To control Sigatoka disease, spray carbendazim 1.0 g/l or propiconazole 1.0 ml/l or mancozeb 2.5 g/l, adding sticking agent 1.0 ml/l, every 10-15 days.",
+      "action_ta": "வாழையில் சிகட்டோகா நோயை கட்டுப்படுத்த 10-15 நாள் இடைவெளியில ஒரு லிட்டருக்கு கார்பென்டாசிம் 1.0 கிராம் அல்லது புரோபிகோனசோல் 1.0 மி.லி அல்லது மேன்கோசெப் 2.5 கிராம், ஒட்டும் திரவம் 1.0 மி.லி சேர்த்து தெளிக்கவும்.",
+      "reason_gov": "During this condition is favorable for sigatoka leaf spot infection in banana.",
+      "reason_simple": "Current weather conditions favour Sigatoka disease.",
+      "reason_ta": "தற்போதைய வானிலை சிகட்டோகா நோய் பரவ ஏற்றதாக உள்ளது."
+    },
+    {
+      "crop": "banana",
+      "crop_ta": "வாழை",
+      "priority": "high",
+      "category": "disease",
+      "action_gov": "To control apply Bacillus subtilis 1.0 kg/ha + Paecilomyces lilacinus 1.0 kg/ha at 2, 4 and 6th months of planting.",
+      "action_simple": "During the 2nd, 4th and 6th months after planting, apply Bacillus subtilis 1.0 kg/ha and Paecilomyces lilacinus 1.0 kg/ha.",
+      "action_ta": "நடவு செய்த 2, 4 மற்றும் 6வது மாதங்களில ஒரு ஹெக்டேருக்கு பேசில்லஸ் சப்டிலிஸ் 1.0 கிலோ மற்றும் பேசிலோமைசஸ் லிலாசினஸ் 1.0 கிலோ பயன்படுத்துங்க.",
+      "reason_gov": "Prevailing weather condition is favorable for panama wilt and nematode infection in banana.",
+      "reason_simple": "Current weather conditions favour Panama wilt and nematode attack.",
+      "reason_ta": "தற்போதைய வானிலை பனாமா வாடல் நோய் மற்றும் நூற்புழு தாக்குதலுக்கு ஏற்றதாக உள்ளது."
+    }
+  ]
+}

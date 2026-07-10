@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/farmer_profile.dart';
 import '../services/api_service.dart';
+import '../services/app_events.dart';
 import '../services/profile_service.dart';
 
 /// Editable profile screen.
@@ -27,6 +30,9 @@ class ProfileScreen extends StatefulWidget {
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
+/// Auto-save status shown as a small pill at the top of the screen.
+enum _SaveStatus { idle, saving, saved, queued }
+
 class _ProfileScreenState extends State<ProfileScreen> {
   late FarmerProfile _profile;
 
@@ -37,16 +43,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _customCropCtrl      = TextEditingController();
   final _customLivestockCtrl = TextEditingController();
 
-  bool _saving   = false;
-  bool _changed  = false;
   bool _deleting = false;
+
+  // Auto-save: chip taps save immediately; typing saves after a short pause.
+  _SaveStatus _saveStatus = _SaveStatus.idle;
+  Timer? _debounce;
+  Timer? _statusReset;
+  bool _suspendAutosave = false; // guard while programmatically filling fields
 
   @override
   void initState() {
     super.initState();
     _syncFromWidget();
     for (final c in [_nameCtrl, _villageCtrl, _talukCtrl, _sizeCtrl]) {
-      c.addListener(() => setState(() => _changed = true));
+      c.addListener(_onTextEdited);
     }
   }
 
@@ -57,10 +67,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       // A genuinely different FarmerProfile object was passed in (e.g. after
       // AuthGate reloaded from Firestore). Sync everything so chips and text
       // fields reflect the new data.
-      setState(() {
-        _syncFromWidget();
-        _changed = false;
-      });
+      setState(_syncFromWidget);
     } else if (widget.profile.language != _profile.language) {
       // Language toggled from NavShell AppBar — same object, just update lang.
       setState(() => _profile.language = widget.profile.language);
@@ -68,15 +75,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _syncFromWidget() {
+    _suspendAutosave  = true;
     _profile          = widget.profile;
     _nameCtrl.text    = _profile.name            ?? '';
     _villageCtrl.text = _profile.village          ?? '';
     _talukCtrl.text   = _profile.taluk            ?? '';
     _sizeCtrl.text    = _profile.farmSizeAcres?.toString() ?? '';
+    _suspendAutosave  = false;
   }
 
   @override
   void dispose() {
+    _debounce?.cancel();
+    _statusReset?.cancel();
     _nameCtrl.dispose();
     _villageCtrl.dispose();
     _talukCtrl.dispose();
@@ -86,50 +97,94 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.dispose();
   }
 
-  Future<void> _save() async {
-    setState(() => _saving = true);
+  // ── Auto-save ─────────────────────────────────────────────────────────────
+
+  /// Typing: wait until the farmer pauses before saving (no save-per-keystroke).
+  void _onTextEdited() {
+    if (_suspendAutosave) return;
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 900), _autosave);
+  }
+
+  /// Chip taps and custom-item adds save immediately.
+  void _autosaveNow() {
+    _debounce?.cancel();
+    _autosave();
+  }
+
+  Future<void> _autosave() async {
     _profile
       ..name          = _nameCtrl.text.trim().isEmpty ? null : _nameCtrl.text.trim()
       ..village       = _villageCtrl.text.trim().isEmpty ? null : _villageCtrl.text.trim()
       ..taluk         = _talukCtrl.text.trim().isEmpty ? null : _talukCtrl.text.trim()
       ..farmSizeAcres = double.tryParse(_sizeCtrl.text.trim())
-      ..profileComplete = _profile.hasBasicInfo;
+      // Never revoke onboarding: a profile edit must not send the farmer back
+      // through the setup wizard on their next launch. Missing info is handled
+      // by the home-screen banner, not by re-onboarding.
+      ..profileComplete = _profile.profileComplete || _profile.hasBasicInfo;
 
-    // Firestore is the source of truth — if this fails the farmer must know,
-    // not see a false "saved ✓".
+    setState(() => _saveStatus = _SaveStatus.saving);
+    widget.onProfileUpdated?.call(_profile);
+
+    // With Firestore offline persistence the write lands in the on-device
+    // cache instantly; the future only completes once the SERVER confirms.
+    // So: quick completion = synced; timeout = offline, safely queued on the
+    // device and synced automatically when the network returns.
+    var status = _SaveStatus.saved;
     try {
-      await ProfileService.save(_profile);
+      await ProfileService.save(_profile)
+          .timeout(const Duration(seconds: 3));
+    } on TimeoutException {
+      status = _SaveStatus.queued;
     } catch (_) {
-      if (!mounted) return;
-      setState(() => _saving = false); // keep _changed=true so Save stays visible
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(_isTamil
-              ? 'சேமிக்க முடியவில்லை. இணைய இணைப்பை சரிபார்க்கவும்.'
-              : 'Could not save. Please check your connection.'),
-          backgroundColor: Colors.red.shade700,
-        ),
-      );
-      return;
+      status = _SaveStatus.queued; // data is in the local cache either way
     }
 
-    // Voicebot sync is best-effort; a failure here doesn't lose any data.
-    try {
-      await ApiService()
-          .syncProfile(_profile)
-          .timeout(const Duration(seconds: 5), onTimeout: () {});
-    } catch (_) {}
+    // Voicebot copy is best-effort; NavShell re-syncs it on next app launch.
+    unawaited(ApiService()
+        .syncProfile(_profile)
+        .timeout(const Duration(seconds: 5), onTimeout: () {})
+        .catchError((_) {}));
+
+    AppEvents.log('profile_autosave',
+        tag: status == _SaveStatus.queued ? 'offline_queued' : 'synced');
 
     if (!mounted) return;
-    setState(() { _saving = false; _changed = false; });
-    widget.onProfileUpdated?.call(_profile);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(_isTamil
-            ? 'சுயவிவரம் சேமிக்கப்பட்டது ✓'
-            : 'Profile saved ✓'),
-        duration: const Duration(seconds: 2),
-      ),
+    setState(() => _saveStatus = status);
+    _statusReset?.cancel();
+    _statusReset = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _saveStatus = _SaveStatus.idle);
+    });
+  }
+
+  /// The small auto-save pill under the top of the list.
+  Widget _saveStatusPill() {
+    if (_saveStatus == _SaveStatus.idle) return const SizedBox(height: 0);
+    final (icon, text, color) = switch (_saveStatus) {
+      _SaveStatus.saving => (
+          Icons.sync_rounded,
+          _isTamil ? 'சேமிக்கிறது…' : 'Saving…',
+          Colors.black45),
+      _SaveStatus.saved => (
+          Icons.check_circle_rounded,
+          _isTamil ? 'சேமிக்கப்பட்டது' : 'Saved',
+          const Color(0xFF2D6A4F)),
+      _ => (
+          Icons.cloud_off_rounded,
+          _isTamil
+              ? 'சேமிக்கப்பட்டது — இணையம் வந்ததும் ஒத்திசைக்கும்'
+              : 'Saved on phone — will sync when online',
+          Colors.orange.shade800),
+    };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(children: [
+        Icon(icon, size: 15, color: color),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(text, style: TextStyle(fontSize: 12.5, color: color)),
+        ),
+      ]),
     );
   }
 
@@ -258,8 +313,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     setState(() {
       _profile.primaryCrops.add('custom:$v');
       _customCropCtrl.clear();
-      _changed = true;
     });
+    _autosaveNow();
   }
 
   void _addCustomLivestock() {
@@ -268,8 +323,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     setState(() {
       _profile.primaryLivestock.add('custom:$v');
       _customLivestockCtrl.clear();
-      _changed = true;
     });
+    _autosaveNow();
   }
 
   // ── Build ─────────────────────────────────────────────────────────────────
@@ -283,6 +338,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Auto-save indicator — every change saves itself; no Save button.
+          _saveStatusPill(),
 
           // ── Personal info ─────────────────────────────────────────────────
           _sectionHeader(_isTamil ? 'தனிப்பட்ட தகவல்' : 'Personal Info',
@@ -314,7 +371,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const TextInputType.numberWithOptions(decimal: true)),
             const SizedBox(height: 12),
             Text(
-              _isTamil ? 'மண் வகை' : 'Soil Type',
+              _isTamil ? 'மண் வகை (பல தேர்வு செய்யலாம்)' : 'Soil Type (select all that apply)',
               style: const TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
@@ -324,14 +381,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Wrap(
               spacing: 8, runSpacing: 8,
               children: kSoilTypes.map((e) {
-                final sel = _profile.soilType == e.$1;
+                final sel = _profile.soilTypes.contains(e.$1);
                 return FilterChip(
                   label: Text(e.$2, style: const TextStyle(fontSize: 12)),
                   selected: sel,
-                  onSelected: (_) => setState(() {
-                    _profile.soilType = sel ? null : e.$1;
-                    _changed = true;
-                  }),
+                  onSelected: (_) {
+                    setState(() {
+                      sel
+                          ? _profile.soilTypes.remove(e.$1)
+                          : _profile.soilTypes.add(e.$1);
+                    });
+                    _autosaveNow();
+                  },
                   backgroundColor: Colors.grey.shade50,
                   selectedColor: const Color(0xFFD1F0D9),
                   checkmarkColor: green,
@@ -358,12 +419,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   return FilterChip(
                     label: Text(e.$2, style: const TextStyle(fontSize: 12)),
                     selected: sel,
-                    onSelected: (_) => setState(() {
-                      sel
-                          ? _profile.primaryCrops.remove(e.$1)
-                          : _profile.primaryCrops.add(e.$1);
-                      _changed = true;
-                    }),
+                    onSelected: (_) {
+                      setState(() {
+                        sel
+                            ? _profile.primaryCrops.remove(e.$1)
+                            : _profile.primaryCrops.add(e.$1);
+                      });
+                      _autosaveNow();
+                    },
                     backgroundColor: Colors.grey.shade50,
                     selectedColor: const Color(0xFFD1F0D9),
                     checkmarkColor: green,
@@ -381,10 +444,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     label: Text('✏️ $label',
                         style: const TextStyle(fontSize: 12)),
                     selected: true,
-                    onSelected: (_) => setState(() {
-                      _profile.primaryCrops.remove(k);
-                      _changed = true;
-                    }),
+                    onSelected: (_) {
+                      setState(() => _profile.primaryCrops.remove(k));
+                      _autosaveNow();
+                    },
                     backgroundColor: Colors.amber.shade50,
                     selectedColor: const Color(0xFFD1F0D9),
                     checkmarkColor: green,
@@ -442,12 +505,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   return FilterChip(
                     label: Text(e.$2, style: const TextStyle(fontSize: 12)),
                     selected: sel,
-                    onSelected: (_) => setState(() {
-                      sel
-                          ? _profile.primaryLivestock.remove(e.$1)
-                          : _profile.primaryLivestock.add(e.$1);
-                      _changed = true;
-                    }),
+                    onSelected: (_) {
+                      setState(() {
+                        sel
+                            ? _profile.primaryLivestock.remove(e.$1)
+                            : _profile.primaryLivestock.add(e.$1);
+                      });
+                      _autosaveNow();
+                    },
                     backgroundColor: Colors.grey.shade50,
                     selectedColor: const Color(0xFFD1F0D9),
                     checkmarkColor: green,
@@ -464,10 +529,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     label: Text('✏️ $label',
                         style: const TextStyle(fontSize: 12)),
                     selected: true,
-                    onSelected: (_) => setState(() {
-                      _profile.primaryLivestock.remove(k);
-                      _changed = true;
-                    }),
+                    onSelected: (_) {
+                      setState(() => _profile.primaryLivestock.remove(k));
+                      _autosaveNow();
+                    },
                     backgroundColor: Colors.amber.shade50,
                     selectedColor: const Color(0xFFD1F0D9),
                     checkmarkColor: green,
@@ -564,29 +629,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
           ]),
 
-          const SizedBox(height: 24),
-
-          // ── Save button ───────────────────────────────────────────────────
-          if (_changed)
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: ElevatedButton(
-                onPressed: _saving ? null : _save,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: green,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14)),
-                ),
-                child: _saving
-                    ? const CircularProgressIndicator(
-                        color: Colors.white, strokeWidth: 2)
-                    : Text(
-                        _isTamil ? 'மாற்றங்களை சேமி' : 'Save changes',
-                        style: const TextStyle(fontSize: 16)),
-              ),
-            ),
         ],
       ),
     );

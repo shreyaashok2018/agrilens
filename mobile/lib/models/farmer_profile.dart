@@ -12,7 +12,9 @@ class FarmerProfile {
 
   // Farm details
   double? farmSizeAcres;
-  String? soilType; // 'red' | 'black' | 'sandy_loam' | 'alluvial' | 'clay_loam'
+  // Multiple selections allowed — many farms straddle soil types.
+  // Keys from kSoilTypes: 'red' | 'black' | 'alluvial' | 'sandy_loam' | 'clay_loam'
+  List<String> soilTypes;
 
   // What the farmer grows / rears
   List<String> primaryCrops;      // keys from kCrops, e.g. ['groundnut', 'rice']
@@ -30,13 +32,14 @@ class FarmerProfile {
     this.village,
     this.taluk,
     this.farmSizeAcres,
-    this.soilType,
+    List<String>? soilTypes,
     List<String>? primaryCrops,
     List<String>? primaryLivestock,
     this.language = 'ta',
     this.profileComplete = false,
     this.createdAt,
-  })  : primaryCrops     = primaryCrops     ?? [],
+  })  : soilTypes        = soilTypes        ?? [],
+        primaryCrops     = primaryCrops     ?? [],
         primaryLivestock = primaryLivestock ?? [];
 
   factory FarmerProfile.empty(String uid) => FarmerProfile(uid: uid);
@@ -49,6 +52,14 @@ class FarmerProfile {
 
   // ── Firestore serialization ───────────────────────────────────────────────
 
+  /// Handles both shapes of soil_type: legacy single string ('red') from
+  /// profiles saved before multi-select, and the current list form.
+  static List<String> _soilList(dynamic raw) {
+    if (raw == null) return [];
+    if (raw is String) return raw.isEmpty ? [] : [raw];
+    return List<String>.from(raw);
+  }
+
   factory FarmerProfile.fromFirestore(String uid, Map<String, dynamic> data) {
     return FarmerProfile(
       uid:              uid,
@@ -56,7 +67,7 @@ class FarmerProfile {
       village:          data['village']           as String?,
       taluk:            data['taluk']             as String?,
       farmSizeAcres:    (data['farm_size_acres']  as num?)?.toDouble(),
-      soilType:         data['soil_type']         as String?,
+      soilTypes:        _soilList(data['soil_type']),
       primaryCrops:     List<String>.from(data['primary_crops']     ?? []),
       primaryLivestock: List<String>.from(data['primary_livestock']  ?? []),
       language:         data['language']          as String? ?? 'ta',
@@ -71,7 +82,7 @@ class FarmerProfile {
       'village':           village,
       'taluk':             taluk,
       'farm_size_acres':   farmSizeAcres,
-      'soil_type':         soilType,
+      'soil_type':         soilTypes,
       'primary_crops':     primaryCrops,
       'primary_livestock': primaryLivestock,
       'language':          language,
@@ -90,7 +101,7 @@ class FarmerProfile {
     if (village != null)                  'village':           village,
     if (taluk != null)                    'taluk':             taluk,
     if (farmSizeAcres != null)            'farm_size_acres':   farmSizeAcres,
-    if (soilType != null)                 'soil_type':         soilType,
+    if (soilTypes.isNotEmpty)             'soil_type':         soilTypes,
     if (primaryCrops.isNotEmpty)          'crops_sown':        primaryCrops,
     if (primaryLivestock.isNotEmpty)      'livestock':         primaryLivestock,
     'language':                           language,

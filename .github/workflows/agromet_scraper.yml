@@ -33,6 +33,33 @@ jobs:
           GCS_BUCKET: agrilens-all
         run: python services/agromet_scraper/main.py
 
+  # data.gov.in blocks Google Cloud IPs, so mandi prices are fetched from
+  # here (GitHub's network) and snapshotted to GCS for the voicebot to read.
+  mandi:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install requests google-cloud-storage
+
+      - name: Authenticate to GCP
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Fetch mandi price snapshot
+        env:
+          GCS_BUCKET: agrilens-all
+          DATA_GOV_API_KEY: ${{ secrets.DATA_GOV_API_KEY }}
+        run: python services/agromet_scraper/fetch_mandi.py
+
   parse:
     runs-on: ubuntu-latest
     needs: scrape

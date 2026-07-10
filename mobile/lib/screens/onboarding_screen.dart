@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/farmer_profile.dart';
 import '../services/api_service.dart';
+import '../services/app_events.dart';
+import '../services/app_prefs.dart';
 import '../services/profile_service.dart';
 
 /// First-time setup wizard — 4 steps.
@@ -29,9 +33,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _villageCtrl = TextEditingController();
   final _talukCtrl   = TextEditingController();
 
-  // Step 2
+  // Step 2 — multiple soil types allowed (farms often straddle types)
   final _sizeCtrl = TextEditingController();
-  String? _soilType;
+  final Set<String> _selectedSoils = {};
 
   // Step 3 — crops
   final Set<String> _selectedCrops = {};
@@ -42,7 +46,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final Set<String> _selectedLivestock = {};
   final _customLivestockCtrl = TextEditingController();
   final List<String> _customLivestock = [];
-  String _language = 'ta';
+  // Default to whatever the farmer chose on the login screen.
+  String _language = AppPrefs.language;
 
   bool _saving = false;
   int  _page   = 0;
@@ -51,6 +56,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   bool _showValidationError = false;
 
   bool get _isTamil => _language == 'ta';
+
+  final DateTime _startedAt = DateTime.now();
 
   @override
   void initState() {
@@ -123,24 +130,28 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ..village          = _villageCtrl.text.trim().isEmpty ? null : _villageCtrl.text.trim()
       ..taluk            = _talukCtrl.text.trim().isEmpty   ? null : _talukCtrl.text.trim()
       ..farmSizeAcres    = double.tryParse(_sizeCtrl.text.trim())
-      ..soilType         = _soilType
+      ..soilTypes        = _selectedSoils.toList()
       ..primaryCrops     = allCrops
       ..primaryLivestock = allLivestock
       ..language         = _language
       ..profileComplete  = true;
 
-    // Firestore save must succeed before we move on — otherwise the farmer
-    // would land in the app with a profile that doesn't actually exist and
-    // be sent back to onboarding on the next launch.
+    // With Firestore offline persistence the write is safe on-device the
+    // moment it's made; the future only completes when the SERVER confirms.
+    // Offline (common on rural farms) that confirmation may take minutes —
+    // don't trap the farmer on a spinner: after a short wait, proceed. The
+    // profile is queued locally and syncs automatically when signal returns.
     try {
-      await ProfileService.save(_profile);
+      await ProfileService.save(_profile).timeout(const Duration(seconds: 4));
+    } on TimeoutException {
+      // Offline — locally saved and queued; carry on.
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(_isTamil
-            ? 'சேமிக்க முடியவில்லை. இணைய இணைப்பை சரிபார்த்து மீண்டும் முயற்சிக்கவும்.'
-            : 'Could not save. Check your connection and try again.'),
+            ? 'சேமிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.'
+            : 'Could not save. Please try again.'),
         backgroundColor: Colors.red.shade700,
       ));
       return;
@@ -153,6 +164,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             onTimeout: () {},
           );
     } catch (_) {}
+
+    AppEvents.log('onboarding_done',
+        ms: DateTime.now().difference(_startedAt).inMilliseconds,
+        n: _profile.primaryCrops.length);
 
     if (!mounted) return;
     setState(() => _saving = false);
@@ -247,8 +262,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   _Step2(
                     isTamil: _isTamil,
                     sizeCtrl: _sizeCtrl,
-                    soilType: _soilType,
-                    onSoilChanged: (v) => setState(() => _soilType = v),
+                    selectedSoils: _selectedSoils,
+                    onSoilToggled: (k) => setState(() {
+                      _selectedSoils.contains(k)
+                          ? _selectedSoils.remove(k)
+                          : _selectedSoils.add(k);
+                    }),
                   ),
                   _Step3(
                     isTamil: _isTamil,
@@ -449,14 +468,14 @@ class _Step1 extends StatelessWidget {
 class _Step2 extends StatelessWidget {
   final bool isTamil;
   final TextEditingController sizeCtrl;
-  final String? soilType;
-  final ValueChanged<String?> onSoilChanged;
+  final Set<String> selectedSoils;
+  final ValueChanged<String> onSoilToggled;
 
   const _Step2({
     required this.isTamil,
     required this.sizeCtrl,
-    required this.soilType,
-    required this.onSoilChanged,
+    required this.selectedSoils,
+    required this.onSoilToggled,
   });
 
   @override
@@ -498,7 +517,7 @@ class _Step2 extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Text(
-            isTamil ? 'மண் வகை' : 'Soil Type',
+            isTamil ? 'மண் வகை (பல தேர்வு செய்யலாம்)' : 'Soil Type (select all that apply)',
             style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
           ),
           const SizedBox(height: 12),
@@ -506,11 +525,11 @@ class _Step2 extends StatelessWidget {
             spacing: 10,
             runSpacing: 10,
             children: kSoilTypes.map((e) {
-              final sel = soilType == e.$1;
+              final sel = selectedSoils.contains(e.$1);
               return FilterChip(
                 label: Text(e.$2, style: const TextStyle(fontSize: 13)),
                 selected: sel,
-                onSelected: (_) => onSoilChanged(sel ? null : e.$1),
+                onSelected: (_) => onSoilToggled(e.$1),
                 backgroundColor: Colors.white,
                 selectedColor: const Color(0xFFD1F0D9),
                 checkmarkColor: green,

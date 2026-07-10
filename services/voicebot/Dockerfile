@@ -12,8 +12,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY advisory_handler.py audio_deidentify.py data_sources.py deidentify.py \
-     farmer_memory.py llm.py main.py session.py stt.py tts.py ./
+COPY audio_deidentify.py data_sources.py deidentify.py farmer_memory.py \
+     llm.py main.py metrics_log.py model_registry.py session.py stt.py tts.py ./
+
+# Bundle TNAU/ICAR verified advice — loaded at startup for hallucination-free fallback
+COPY data/ ./data/
 
 ENV PORT=8080
 EXPOSE 8080

@@ -72,7 +72,7 @@ class ApiService {
 
   // ── Text ───────────────────────────────────────────────────────────────────
 
-  Future<VoiceResponse> sendText(String text) async {
+  Future<VoiceResponse> sendText(String text, {String language = 'ta'}) async {
     final uri     = Uri.parse('$_voicebotUrl/text');
     final headers = await _authHeaders();
 
@@ -83,6 +83,7 @@ class ApiService {
         'query':      text,
         'farmer_id':  _currentUid,
         'session_id': _sessionId ?? '',
+        'language':   language,
       }),
     );
 
@@ -97,20 +98,56 @@ class ApiService {
 
   // ── TTS ────────────────────────────────────────────────────────────────────
 
-  Future<Uint8List> fetchTts(String text) async {
+  /// TTS audio + its mime type — the backend serves WAV from IndicTTS or
+  /// MP3 from Google depending on the configured engine.
+  Future<TtsAudio> fetchTts(String text, {String language = 'ta'}) async {
     final uri     = Uri.parse('$_voicebotUrl/tts');
     final headers = await _authHeaders();
 
     final response = await http.post(
       uri,
       headers: {...headers, 'Content-Type': 'application/json'},
-      body: jsonEncode({'text': text}),
+      body: jsonEncode({'text': text, 'language': language}),
     );
 
     if (response.statusCode != 200) {
       throw Exception('TTS API ${response.statusCode}');
     }
-    return response.bodyBytes;
+    final mime =
+        response.headers['content-type']?.split(';').first ?? 'audio/mpeg';
+    return TtsAudio(response.bodyBytes, mime);
+  }
+
+  // ── Advisories tab ─────────────────────────────────────────────────────────
+
+  /// Fetch the Advisories tab bundle in one call:
+  /// {weather: {...}, bulletin: {...}, contacts: {...}}.
+  /// Server caches everything for 5–10 min, so this is cheap to refresh.
+  Future<Map<String, dynamic>> fetchAdvisories() async {
+    final uri     = Uri.parse('$_voicebotUrl/advisories');
+    final headers = await _authHeaders();
+
+    final response = await http.get(uri, headers: headers);
+    if (response.statusCode != 200) {
+      throw Exception('Advisories API ${response.statusCode}');
+    }
+    return jsonDecode(response.body) as Map<String, dynamic>;
+  }
+
+  // ── App/UI telemetry ───────────────────────────────────────────────────────
+
+  /// Batched UI events for the research metrics log. See AppEvents.
+  Future<void> sendAppEvents(List<Map<String, dynamic>> events) async {
+    if (events.isEmpty) return;
+    final headers = await _authHeaders();
+    final response = await http.post(
+      Uri.parse('$_voicebotUrl/app_events'),
+      headers: {...headers, 'Content-Type': 'application/json'},
+      body: jsonEncode({'events': events}),
+    );
+    if (response.statusCode != 200) {
+      throw Exception('app_events ${response.statusCode}');
+    }
   }
 
   // ── Profile sync ───────────────────────────────────────────────────────────
@@ -148,6 +185,13 @@ class ApiService {
       throw Exception('Delete account API ${response.statusCode}: ${response.body}');
     }
   }
+}
+
+/// TTS payload: raw audio plus the mime type the player needs.
+class TtsAudio {
+  final Uint8List bytes;
+  final String mime; // 'audio/mpeg' (Google) or 'audio/wav' (IndicTTS)
+  TtsAudio(this.bytes, this.mime);
 }
 
 // ── Response model ─────────────────────────────────────────────────────────────

@@ -42,15 +42,27 @@ log = logging.getLogger("voicebot.audio_deidentify")
 # Target sample rate for stored anonymized audio.
 TARGET_SR = 16_000
 
-# McAdams coefficient range — a value in (0, 1) warps formants downward;
-# above 1 warps upward. Keeping in [0.70, 0.95] gives a clearly different
-# but still speech-like voice without the "chipmunk" effect.
-_COEFF_MIN = 0.70
-_COEFF_MAX = 0.95
+# Warp coefficient range — a value in (0, 1) compresses the frequency map
+# downward; 1.0 = no change. The original [0.70, 0.95] range made recordings
+# unintelligible at the aggressive end (this STFT remap shifts harmonics as
+# well as formants, so it degrades speech faster than a true McAdams/LPC
+# warp would). [0.90, 0.96] keeps speech clearly understandable while still
+# altering voice character.
+#
+# Privacy trade-off (documented for the ethics record): softer parameters
+# mean weaker speaker anonymization. If stronger anonymization is needed
+# without losing intelligibility, the right upgrade is the VoicePrivacy
+# Challenge baseline — LPC-based McAdams warping of formant pole angles —
+# which disguises the speaker while leaving harmonics (and thus clarity)
+# intact.
+_COEFF_MIN = 0.90
+_COEFF_MAX = 0.96
 
-# Pitch shift range in semitones
-_PITCH_MIN = -3
-_PITCH_MAX = +3
+# Pitch shift magnitude in semitones. Random sign; magnitude is kept away
+# from zero so every recording gets a real disguise, and ≤2 st so speech
+# stays natural (±3 st stacked on the warp was a big driver of the mush).
+_PITCH_SHIFT_MIN = 1.0
+_PITCH_SHIFT_MAX = 2.0
 
 
 def _spectral_warp(y: np.ndarray, sr: int, coeff: float) -> np.ndarray:
@@ -121,7 +133,9 @@ def deidentify_audio(audio_bytes: bytes) -> tuple[bytes, bool]:
 
         # ── Randomised parameters (per utterance) ───────────────────────────
         coeff       = random.uniform(_COEFF_MIN, _COEFF_MAX)
-        pitch_steps = random.uniform(_PITCH_MIN, _PITCH_MAX)
+        pitch_steps = random.choice([-1, 1]) * random.uniform(
+            _PITCH_SHIFT_MIN, _PITCH_SHIFT_MAX
+        )
         log.info("Anonymizing: McAdams coeff=%.3f, pitch_shift=%.1f st", coeff, pitch_steps)
 
         # ── Spectral warping ────────────────────────────────────────────────

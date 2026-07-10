@@ -45,7 +45,7 @@ void main() {
         village: 'Katpadi',
         taluk: 'Vellore',
         farmSizeAcres: 2.5,
-        soilType: 'red',
+        soilTypes: ['red', 'sandy_loam'],
         primaryCrops: ['rice', 'custom:Ragi'],
         primaryLivestock: ['goat'],
         language: 'ta',
@@ -53,7 +53,7 @@ void main() {
       final json = p.toApiJson();
       expect(json['farmer_id'], 'u1');
       expect(json['farm_size_acres'], 2.5);
-      expect(json['soil_type'], 'red');
+      expect(json['soil_type'], ['red', 'sandy_loam']);
       expect(json['crops_sown'], ['rice', 'custom:Ragi']);
       expect(json['livestock'], ['goat']);
       expect(json['village'], 'Katpadi');
@@ -66,7 +66,7 @@ void main() {
       final p = FarmerProfile.fromFirestore('u1', {
         'name': 'Murugan',
         'farm_size_acres': 3, // Firestore may store int
-        'soil_type': 'black',
+        'soil_type': ['black', 'red'],
         'primary_crops': ['groundnut'],
         'primary_livestock': ['cattle'],
         'language': 'en',
@@ -74,9 +74,17 @@ void main() {
       });
       expect(p.name, 'Murugan');
       expect(p.farmSizeAcres, 3.0); // int → double
+      expect(p.soilTypes, ['black', 'red']);
       expect(p.primaryCrops, ['groundnut']);
       expect(p.language, 'en');
       expect(p.profileComplete, isTrue);
+    });
+
+    test('legacy single-string soil_type is read as a one-item list', () {
+      // Profiles saved before soil became multi-select stored 'soil_type'
+      // as a plain string — they must still load.
+      final p = FarmerProfile.fromFirestore('u1', {'soil_type': 'red'});
+      expect(p.soilTypes, ['red']);
     });
 
     test('defaults for missing fields', () {

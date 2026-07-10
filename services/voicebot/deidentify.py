@@ -83,6 +83,9 @@ TEXT TO DE-IDENTIFY:
             config=types.GenerateContentConfig(
                 temperature=0.0,
                 max_output_tokens=512,
+                # Disable "thinking" — it eats the output budget and can
+                # return an empty redaction (see farmer_memory for details).
+                thinking_config=types.ThinkingConfig(thinking_budget=0),
             ),
         )
         result = (resp.text or "").strip()

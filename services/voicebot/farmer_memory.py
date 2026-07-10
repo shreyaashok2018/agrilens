@@ -10,17 +10,24 @@ so you have a complete record to analyse. Category is retained as metadata
 for future analysis (irrigation patterns, pest events, etc.) and to make
 switching to TTL later a one-line change.
 
-Storage:  gs://{GCS_BUCKET}/farmers/{farmer_id}/context.json
-          Swap _load_raw / _save_raw for Firestore calls when you scale up.
+Storage:  gs://{GCS_BUCKET}/farmers/{env}/{farmer_id}/context.json
+
+`env` keeps research data clean: real farmers live under farmers/prod/,
+team testers and local/eval runs under farmers/demo/. The per-request env
+is decided in main.py (server environment + DEMO_PHONE_NUMBERS) and passed
+into every function here; when omitted it defaults to the server's own env.
 """
 
 import json
 import logging
 import os
+import time
+import uuid
 from datetime import datetime, timezone
 from typing import Optional
 
 from deidentify import deidentify_text
+from metrics_log import APP_ENV
 
 from google import genai
 from google.cloud import storage
@@ -30,6 +37,12 @@ log = logging.getLogger("voicebot.farmer_memory")
 
 GCS_BUCKET  = os.environ.get("GCS_BUCKET", "agrilens-all")
 GCP_PROJECT = os.environ.get("GCP_PROJECT", "")
+
+# Per-farmer in-memory cache: {farmer_id: {"data": dict, "ts": float}}
+# 60-second TTL — short enough to see profile updates quickly, long enough to
+# save a GCS read on every voice turn within the same conversation.
+_CONTEXT_CACHE: dict[str, dict] = {}
+CONTEXT_CACHE_TTL = 60  # seconds
 
 # Pilot: keep all snippets up to this cap; oldest dropped when exceeded.
 # 200 covers a full growing season of daily interactions with headroom.
@@ -50,14 +63,18 @@ _EMPTY_PROFILE = {
 
 # ── Storage backend (swap these two for Firestore migration) ──────────────────
 
-def _gcs_path(farmer_id: str) -> str:
-    return f"farmers/{farmer_id}/context.json"
+def _env(env: str | None) -> str:
+    return env or APP_ENV
 
 
-def _load_raw(farmer_id: str) -> dict:
+def _gcs_path(farmer_id: str, env: str | None = None) -> str:
+    return f"farmers/{_env(env)}/{farmer_id}/context.json"
+
+
+def _load_raw(farmer_id: str, env: str | None = None) -> dict:
     try:
         client = storage.Client()
-        blob   = client.bucket(GCS_BUCKET).blob(_gcs_path(farmer_id))
+        blob   = client.bucket(GCS_BUCKET).blob(_gcs_path(farmer_id, env))
         if not blob.exists():
             return {}
         return json.loads(blob.download_as_text())
@@ -66,12 +83,12 @@ def _load_raw(farmer_id: str) -> dict:
         return {}
 
 
-def _save_raw(farmer_id: str, data: dict) -> None:
+def _save_raw(farmer_id: str, data: dict, env: str | None = None) -> None:
     try:
         data["farmer_id"]  = farmer_id
         data["updated_at"] = datetime.now(timezone.utc).isoformat()
         client = storage.Client()
-        client.bucket(GCS_BUCKET).blob(_gcs_path(farmer_id)).upload_from_string(
+        client.bucket(GCS_BUCKET).blob(_gcs_path(farmer_id, env)).upload_from_string(
             json.dumps(data, ensure_ascii=False, indent=2),
             content_type="application/json",
         )
@@ -81,36 +98,65 @@ def _save_raw(farmer_id: str, data: dict) -> None:
 
 # ── Public API ────────────────────────────────────────────────────────────────
 
-def load_context(farmer_id: str) -> dict:
+def load_context(farmer_id: str, env: str | None = None) -> dict:
     """
     Returns the farmer's profile + all stored snippets.
+    In-memory cache with 60s TTL — avoids a GCS read on every voice turn.
     Safe to call on first use — returns empty defaults if no context exists yet.
     """
-    raw = _load_raw(farmer_id)
-    return {
+    cache_key = f"{_env(env)}:{farmer_id}"
+    now = time.monotonic()
+    cached = _CONTEXT_CACHE.get(cache_key)
+    if cached and (now - cached["ts"]) < CONTEXT_CACHE_TTL:
+        return _copy_context(cached["data"])
+
+    raw = _load_raw(farmer_id, env)
+    result = {
         "profile":  raw.get("profile", dict(_EMPTY_PROFILE)),
         "snippets": raw.get("snippets", []),
     }
+    _CONTEXT_CACHE[cache_key] = {"data": result, "ts": now}
+    return _copy_context(result)
 
 
-def upsert_profile(farmer_id: str, **updates) -> None:
+def _copy_context(ctx: dict) -> dict:
+    """Shallow copy so callers can't mutate the cached object in place."""
+    return {"profile": dict(ctx["profile"]), "snippets": list(ctx["snippets"])}
+
+
+def invalidate_farmer_cache(farmer_id: str, env: str | None = None) -> None:
+    """
+    Evicts a farmer's context from the in-memory cache.
+    Call this after any profile update so the next voice request
+    fetches the latest data from GCS.
+    """
+    _CONTEXT_CACHE.pop(f"{_env(env)}:{farmer_id}", None)
+    log.info("Context cache invalidated for farmer %s", farmer_id)
+
+
+def upsert_profile(farmer_id: str, env: str | None = None, **updates) -> None:
     """
     Merge profile field updates for this farmer.
     Called from the app backend when onboarding data changes.
     Example:  upsert_profile("f123", crops_sown=["paddy", "groundnut"], soil_type="clay")
     """
-    raw = _load_raw(farmer_id)
+    raw = _load_raw(farmer_id, env)
     raw.setdefault("profile",  dict(_EMPTY_PROFILE))
     raw.setdefault("snippets", [])
     raw["profile"].update({k: v for k, v in updates.items() if v is not None})
-    _save_raw(farmer_id, raw)
+    _save_raw(farmer_id, raw, env)
 
 
-def store_audio(farmer_id: str, wav_bytes: bytes, session_id: str) -> None:
+def store_audio(farmer_id: str, wav_bytes: bytes, session_id: str,
+                env: str | None = None) -> None:
     """
     Store a de-identified WAV file in GCS.
 
-    Path: gs://{GCS_BUCKET}/farmers/{farmer_id}/audio/YYYY-MM-DD/{session_id}.wav
+    Path: gs://{GCS_BUCKET}/farmers/{env}/{farmer_id}/audio/YYYY-MM-DD/{session_id}_{HHMMSS}_{rand}.wav
+
+    The name must be unique PER TURN — naming the file after the session alone
+    made every turn overwrite the previous one, leaving a single audio file
+    per conversation.
 
     Runs in a background task; failures are logged and swallowed.
     Only call this with output from audio_deidentify.deidentify_audio() —
@@ -120,8 +166,11 @@ def store_audio(farmer_id: str, wav_bytes: bytes, session_id: str) -> None:
         log.warning("store_audio called with empty bytes for %s — skipping", farmer_id)
         return
     try:
-        date_str  = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        blob_path = f"farmers/{farmer_id}/audio/{date_str}/{session_id}.wav"
+        now       = datetime.now(timezone.utc)
+        date_str  = now.strftime("%Y-%m-%d")
+        turn_tag  = f"{now.strftime('%H%M%S')}_{uuid.uuid4().hex[:6]}"
+        blob_path = (f"farmers/{_env(env)}/{farmer_id}/audio/"
+                     f"{date_str}/{session_id}_{turn_tag}.wav")
 
         client = storage.Client()
         bucket = client.bucket(GCS_BUCKET)
@@ -133,11 +182,12 @@ def store_audio(farmer_id: str, wav_bytes: bytes, session_id: str) -> None:
         log.error("store_audio failed for %s: %s", farmer_id, exc)
 
 
-def store_transcript(farmer_id: str, query: str, response: str) -> None:
+def store_transcript(farmer_id: str, query: str, response: str,
+                     env: str | None = None) -> None:
     """
     De-identify a conversation turn and append it to the farmer's transcript log.
 
-    Storage path: gs://{GCS_BUCKET}/farmers/{farmer_id}/transcripts/YYYY-MM-DD.jsonl
+    Storage path: gs://{GCS_BUCKET}/farmers/{env}/{farmer_id}/transcripts/YYYY-MM-DD.jsonl
 
     Each line is a JSON object:
       {ts, query_deidentified, response_deidentified, fully_deidentified}
@@ -157,7 +207,7 @@ def store_transcript(farmer_id: str, query: str, response: str) -> None:
         line = json.dumps(record, ensure_ascii=False)
 
         date_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        blob_path = f"farmers/{farmer_id}/transcripts/{date_str}.jsonl"
+        blob_path = f"farmers/{_env(env)}/{farmer_id}/transcripts/{date_str}.jsonl"
 
         client = storage.Client()
         bucket = client.bucket(GCS_BUCKET)
@@ -185,12 +235,13 @@ def add_snippet(
     text: str,
     crop: Optional[str] = None,
     category: str = "general",
+    env: str | None = None,
 ) -> None:
     """
     Stores a single observed fact about the farmer's current situation.
     Kept permanently during the pilot. Category is metadata for later analysis.
     """
-    raw = _load_raw(farmer_id)
+    raw = _load_raw(farmer_id, env)
     raw.setdefault("profile",  dict(_EMPTY_PROFILE))
     raw.setdefault("snippets", [])
 
@@ -205,10 +256,11 @@ def add_snippet(
     if len(raw["snippets"]) > MAX_SNIPPETS:
         raw["snippets"] = raw["snippets"][-MAX_SNIPPETS:]
 
-    _save_raw(farmer_id, raw)
+    _save_raw(farmer_id, raw, env)
 
 
-def extract_and_store_facts(farmer_id: str, query: str, response: str) -> None:
+def extract_and_store_facts(farmer_id: str, query: str, response: str,
+                            env: str | None = None) -> None:
     """
     Runs a Gemini call to extract notable facts from a conversation turn and
     stores them in the farmer's memory.
@@ -247,9 +299,16 @@ Return ONLY the JSON array."""
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
                 temperature=0.0,
-                max_output_tokens=256,
+                max_output_tokens=512,
+                # Without this, Gemini 2.5's hidden "thinking" tokens consume
+                # the output budget and the JSON comes back empty —
+                # json.loads then fails and no facts are ever stored.
+                thinking_config=types.ThinkingConfig(thinking_budget=0),
             ),
         )
+        if not resp.text:
+            log.warning("Fact extraction returned empty response for %s", farmer_id)
+            return
         facts = json.loads(resp.text)
         if not isinstance(facts, list):
             return
@@ -260,6 +319,7 @@ Return ONLY the JSON array."""
                     text=fact["text"],
                     crop=fact.get("crop"),
                     category=fact.get("category", "general"),
+                    env=env,
                 )
                 log.info("Stored fact for %s: %s", farmer_id, fact["text"])
     except Exception as exc:
@@ -290,8 +350,10 @@ def format_for_prompt(context: dict) -> str:
         lines.append(f"Livestock reared: {', '.join(livestock)}")
     if profile.get("farm_size_acres"):
         lines.append(f"Farm size: {profile['farm_size_acres']} acres")
-    if profile.get("soil_type"):
-        lines.append(f"Soil type: {profile['soil_type']}")
+    soil = profile.get("soil_type")
+    if soil:
+        # Stored as a list (multi-select) or a legacy single string
+        lines.append(f"Soil type: {', '.join(soil) if isinstance(soil, list) else soil}")
 
     if snippets:
         now = datetime.now(timezone.utc)

@@ -1,16 +1,19 @@
-import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:record/record.dart';
+import 'package:http/http.dart' as http;
 import 'package:just_audio/just_audio.dart';
+import 'package:record/record.dart';
 
 import 'platform_file.dart' as pf;
 
 /// Handles microphone recording and TTS audio playback.
 ///
-/// Recording on **web**: uses [AudioRecorder.startStream] → browser MediaRecorder
-/// outputs WEBM_OPUS, which the voicebot's stt.py auto-detects via magic bytes.
-/// No filesystem access required.
+/// Recording on **web**: the record package's web implementation does NOT
+/// support [AudioRecorder.startStream] (it throws "Stream not supported"),
+/// so we use the normal [AudioRecorder.start]/[stop] API. On web that drives
+/// the browser's MediaRecorder; stop() returns a `blob:` URL whose bytes we
+/// fetch. Chrome/Firefox produce WEBM_OPUS, which the voicebot's stt.py
+/// auto-detects via magic bytes.
 ///
 /// Recording on **mobile** (Android/iOS): file-based WAV (LINEAR16 @ 16 kHz).
 ///
@@ -24,10 +27,6 @@ class AudioService {
   AudioRecorder get _recorder => _recorderInstance ??= AudioRecorder();
   AudioPlayer   get _player   => _playerInstance   ??= AudioPlayer();
 
-  // Web-only: collect streamed WEBM chunks
-  StreamSubscription<Uint8List>? _webSub;
-  final List<Uint8List> _webChunks = [];
-
   /// MIME type of the recorded audio, varies by platform.
   /// The voicebot's stt.py detects format from magic bytes so either value works.
   String get mimeType => kIsWeb ? 'audio/webm' : 'audio/wav';
@@ -38,16 +37,16 @@ class AudioService {
     }
 
     if (kIsWeb) {
-      // Web: stream bytes from MediaRecorder (WEBM_OPUS output).
-      // No filesystem access needed — chunks are buffered in memory.
-      _webChunks.clear();
-      final stream = await _recorder.startStream(
+      // Web: MediaRecorder via start(). The path argument is ignored on web —
+      // the recording is buffered by the browser and exposed as a blob URL
+      // from stop().
+      await _recorder.start(
         const RecordConfig(
           encoder:     AudioEncoder.opus, // → WEBM_OPUS in Chrome/Firefox
           numChannels: 1,
         ),
+        path: '',
       );
-      _webSub = stream.listen((chunk) => _webChunks.add(chunk));
       return;
     }
 
@@ -67,20 +66,16 @@ class AudioService {
 
   Future<Uint8List> stopRecording() async {
     if (kIsWeb) {
-      await _webSub?.cancel();
-      _webSub = null;
-      await _recorder.stop();
-
-      // Concatenate streamed chunks into one Uint8List
-      final total = _webChunks.fold<int>(0, (s, c) => s + c.length);
-      final out   = Uint8List(total);
-      int   off   = 0;
-      for (final c in _webChunks) {
-        out.setRange(off, off + c.length, c);
-        off += c.length;
+      // stop() returns a blob: URL on web; fetch it to get the audio bytes.
+      final blobUrl = await _recorder.stop();
+      if (blobUrl == null || blobUrl.isEmpty) {
+        throw Exception('Recording failed — no audio captured');
       }
-      _webChunks.clear();
-      return out;
+      final response = await http.get(Uri.parse(blobUrl));
+      if (response.bodyBytes.isEmpty) {
+        throw Exception('Recording failed — empty audio');
+      }
+      return response.bodyBytes;
     }
 
     // Mobile: read from temp file
@@ -91,19 +86,22 @@ class AudioService {
     return bytes;
   }
 
-  Future<void> playTtsAudio(Uint8List mp3Bytes) async {
+  Future<void> playTtsAudio(Uint8List audioBytes,
+      {String mimeType = 'audio/mpeg'}) async {
     if (kIsWeb) {
       // Web: data URI — no filesystem needed
-      final uri = Uri.dataFromBytes(mp3Bytes, mimeType: 'audio/mpeg');
+      final uri = Uri.dataFromBytes(audioBytes, mimeType: mimeType);
       await _player.setAudioSource(AudioSource.uri(uri));
       await _player.play();
       return;
     }
 
+    // just_audio infers the decoder from the file extension.
+    final ext = mimeType.contains('wav') ? 'wav' : 'mp3';
     final path = await pf.tempPath(
-      'tts_${DateTime.now().millisecondsSinceEpoch}.mp3',
+      'tts_${DateTime.now().millisecondsSinceEpoch}.$ext',
     );
-    await pf.writeFile(path, mp3Bytes);
+    await pf.writeFile(path, audioBytes);
     await _player.setAudioSource(AudioSource.file(path));
     await _player.play();
     _player.playerStateStream.listen((state) {
@@ -116,7 +114,6 @@ class AudioService {
   Future<void> stopPlayback() => _player.stop();
 
   Future<void> dispose() async {
-    await _webSub?.cancel();
     await _recorderInstance?.dispose();
     await _playerInstance?.dispose();
   }

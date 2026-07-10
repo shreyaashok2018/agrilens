@@ -19,7 +19,7 @@
     "data.label": "'yield' (default) -> target is {crop}_yield_kgha (kg per hectare). 'area_share' -> target is {crop}_share_pct (% of total cultivated area that year).",
     "data.use_climate": "true/false. If false, the only feature is Year (sanity-check baseline).",
     "data.presow_only": "true -> features are ONLY the trailing-12-month pre-sowing windows (presow_kharif_*, presow_rabi_*) -- the actionable, 'known before you plant' feature set. false -> also includes full-season kharif_/rabi_/annual_ columns (hindsight/ablation comparison only, NOT actionable at sowing time).",
-    "data.use_market": "true/false. If true, merges in pre-sowing market price features per crop (mean/last/trend/volatility, from vellore_weekly_market.csv). Market data starts 2003 vs climate/yield from 1990, so this reduces usable rows -- see VERSIONS.md.",
+    "data.use_market": "true/false. If true, merges in pre-sowing market price features per crop (mean/last/trend/volatility). Two sources are combined automatically: market_analyzed_1966-2002.csv (annual harvest prices, lagged 1yr as pre-sowing proxy) + vellore_weekly_market.csv (weekly 2003+). The merge preserves the full training row count -- no longer a row-loss concern.",
 
     "model.type": "'linear' | 'ridge' | 'lasso' | 'elasticnet' | 'svr' | 'knn' | 'random_forest' | 'gradient_boosting'. linear/ridge/lasso/elasticnet/svr/knn are auto-wrapped in a StandardScaler pipeline (they need scaled features); random_forest/gradient_boosting are not (tree splits don't care about scale).",
     "model (linear)": "{ \"type\": \"linear\" }  -- plain OLS, no regularisation, no extra params. The baseline-of-baselines.",
@@ -36,13 +36,13 @@
     "label_unit": "Optional. Free text shown in results_log.csv (e.g. 'kg/ha', 'pct_points'). Defaults automatically based on data.label if omitted."
   },
 
-  "name": "v1_gb_yield",
-  "description": "Gradient Boosting, yield (kg/ha) label, presow-only climate features (trailing 12 months ending May/Sep). Current default/baseline.",
+  "name": "v3_gradient_boosting_yield_market",
+  "description": "Gradient Boosting, yield (kg/ha) label, presow-only climate features + market price features. Historical 1966-2002 CSV merged with weekly 2003+ data so training rows are preserved.",
 
   "data": {
     "label": "yield",
     "use_climate": true,
-    "use_market": false,
+    "use_market": true,
     "presow_only": true
   },
 

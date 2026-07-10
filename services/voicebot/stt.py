@@ -7,6 +7,8 @@ to specify encoding — Chrome sends WEBM_OPUS, Firefox sends OGG_OPUS.
 """
 
 import logging
+from concurrent.futures import ThreadPoolExecutor
+
 from google.cloud import speech
 
 log = logging.getLogger("voicebot.stt")
@@ -33,34 +35,26 @@ def _detect_encoding(audio_bytes: bytes) -> tuple:
     return speech.RecognitionConfig.AudioEncoding.WEBM_OPUS, 48000
 
 
-def transcribe_audio(audio_bytes: bytes, sample_rate: int = None) -> str:
-    """
-    Converts audio bytes to Tamil text.
-    Auto-detects format (WEBM_OPUS from Chrome, OGG_OPUS from Firefox, LINEAR16 from WAV).
-
-    Returns transcribed text or empty string on failure.
-    """
-    encoding, detected_rate = _detect_encoding(audio_bytes)
-    rate = sample_rate or detected_rate
-
+def _recognize(audio_bytes: bytes, encoding, rate: int,
+               primary: str, alternates: list[str]) -> tuple[str, float]:
+    """One recognition pass with the given primary language.
+    Returns (transcript, confidence); ("", 0.0) on failure."""
     client = speech.SpeechClient()
     config = speech.RecognitionConfig(
         encoding=encoding,
         sample_rate_hertz=rate,
-        language_code="ta-IN",
-        alternative_language_codes=["en-IN"],
+        language_code=primary,
+        alternative_language_codes=alternates,
         enable_automatic_punctuation=True,
         model="latest_long",
     )
-
     try:
         response = client.recognize(
             config=config,
             audio=speech.RecognitionAudio(content=audio_bytes),
         )
         if not response.results:
-            log.warning("STT returned no results")
-            return ""
+            return "", 0.0
         # Long audio is split into multiple results — join them all,
         # otherwise only the first phrase of the farmer's question survives.
         transcript = " ".join(
@@ -69,8 +63,55 @@ def transcribe_audio(audio_bytes: bytes, sample_rate: int = None) -> str:
             if r.alternatives
         ).strip()
         confidence = response.results[0].alternatives[0].confidence
-        log.info("Transcribed (confidence %.2f): %s", confidence, transcript)
-        return transcript
+        return transcript, confidence
     except Exception as e:
-        log.error("STT failed: %s", e)
+        log.error("STT (%s) failed: %s", primary, e)
+        return "", 0.0
+
+
+def transcribe_audio(audio_bytes: bytes, sample_rate: int = None,
+                     language: str = "ta") -> str:
+    """
+    Converts audio bytes to text, handling BOTH Tamil and English well
+    regardless of the app's language setting.
+
+    Google's recognizer is strongly biased toward its PRIMARY language —
+    English spoken to a Tamil-primary recognizer comes back transliterated
+    into Tamil script ("வாட்ஸ் த …"). So we run TWO recognitions in
+    parallel (Tamil-primary and English-primary; same wall-clock time as
+    one) and keep the higher-confidence transcript, with a small tie-break
+    bonus for the farmer's app language.
+
+    Returns transcribed text or empty string on failure.
+    """
+    encoding, detected_rate = _detect_encoding(audio_bytes)
+    rate = sample_rate or detected_rate
+
+    passes = {
+        "ta": ("ta-IN", ["en-IN"]),
+        "en": ("en-IN", ["ta-IN"]),
+    }
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = {
+            tag: pool.submit(_recognize, audio_bytes, encoding, rate, primary, alts)
+            for tag, (primary, alts) in passes.items()
+        }
+        results = {tag: f.result() for tag, f in futures.items()}
+
+    best_tag, best_text, best_score = "", "", -1.0
+    for tag, (text, confidence) in results.items():
+        if not text:
+            continue
+        score = confidence + (0.05 if tag == language else 0.0)
+        if score > best_score:
+            best_tag, best_text, best_score = tag, text, score
+
+    if not best_text:
+        log.warning("STT returned no results in either language")
         return ""
+
+    log.info(
+        "Transcribed [%s-primary won] ta=%.2f en=%.2f: %s",
+        best_tag, results["ta"][1], results["en"][1], best_text,
+    )
+    return best_text

@@ -1,0 +1,3 @@
+{"ts": "2026-07-08T10:32:35.554544+00:00", "env": "demo", "kind": "text", "llm_ms": 850, "model": "llama-3.1-8b"}
+{"ts": "2026-07-08T10:32:37.072317+00:00", "env": "demo", "kind": "text", "llm_ms": 900, "model": "llama-3.1-8b"}
+{"ts": "2026-07-08T10:32:38.605911+00:00", "env": "demo", "kind": "voice", "total_ms": 1200}

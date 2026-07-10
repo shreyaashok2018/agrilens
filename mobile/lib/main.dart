@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:ui' as ui;
 
 import 'firebase_options.dart';
@@ -47,6 +48,20 @@ void main() async {
   } catch (e, st) {
     _showError('Firebase init failed:\n$e\n\n$st');
     return;
+  }
+
+  // Offline robustness: keep Firestore data on-device. Reads work from the
+  // local cache without network, and writes made offline are queued and
+  // synced automatically when connectivity returns — critical on rural
+  // farms with patchy signal. (Default on Android/iOS; must be explicitly
+  // enabled for web.)
+  try {
+    FirebaseFirestore.instance.settings = const Settings(
+      persistenceEnabled: true,
+      cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
+    );
+  } catch (_) {
+    // Persistence unavailable (e.g. unsupported browser) — app still works online.
   }
 
   runApp(const AgriLensApp());
@@ -148,12 +163,58 @@ class _ProfileLoaderState extends State<_ProfileLoader> {
         if (profSnap.connectionState == ConnectionState.waiting) {
           return const _Splash();
         }
+        // A FAILED load must not be treated as "new farmer" — that would
+        // send an existing farmer back through onboarding (and their next
+        // save would overwrite the real profile). Offer a retry instead.
+        if (profSnap.hasError) {
+          return _LoadError(
+            onRetry: () => setState(() {
+              _future = ProfileService.load(widget.uid);
+            }),
+          );
+        }
         final profile = profSnap.data;
+        // Only a confirmed "no document / not completed" goes to onboarding.
         if (profile == null || !profile.profileComplete) {
           return OnboardingScreen(uid: widget.uid);
         }
         return NavShell(profile: profile);
       },
+    );
+  }
+}
+
+class _LoadError extends StatelessWidget {
+  final VoidCallback onRetry;
+  const _LoadError({required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    const green = Color(0xFF2D6A4F);
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F5F0),
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.wifi_off_rounded, color: Colors.black38, size: 48),
+            const SizedBox(height: 16),
+            const Text(
+              'உங்கள் கணக்கை ஏற்ற முடியவில்லை.\nCould not load your account.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 15, color: Colors.black54, height: 1.5),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton.icon(
+              onPressed: onRetry,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: green, foregroundColor: Colors.white),
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('மீண்டும் முயற்சி / Retry'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

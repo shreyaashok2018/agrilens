@@ -31,6 +31,77 @@ def test_unknown_format_defaults_to_webm():
     assert rate == 48000
 
 
+def _dual_stt(monkeypatch, results_by_lang):
+    """Fake SpeechClient whose answer depends on the primary language.
+    results_by_lang: {"ta-IN": (transcript, confidence) | Exception, ...}"""
+    from types import SimpleNamespace
+
+    import stt
+
+    captured = []
+
+    def _fake_config(**kwargs):
+        captured.append(kwargs)
+        return SimpleNamespace(**kwargs)
+
+    _fake_config.AudioEncoding = stt.speech.RecognitionConfig.AudioEncoding
+    monkeypatch.setattr(stt.speech, "RecognitionConfig", _fake_config)
+
+    def _recognize(config, audio):
+        outcome = results_by_lang[config.language_code]
+        if isinstance(outcome, Exception):
+            raise outcome
+        text, conf = outcome
+        results = [] if not text else [SimpleNamespace(
+            alternatives=[SimpleNamespace(transcript=text, confidence=conf)])]
+        return SimpleNamespace(results=results)
+
+    monkeypatch.setattr(
+        stt.speech, "SpeechClient",
+        lambda: SimpleNamespace(recognize=_recognize),
+    )
+    return captured
+
+
+def test_both_languages_recognized_in_parallel(monkeypatch):
+    import stt
+    captured = _dual_stt(monkeypatch, {
+        "ta-IN": ("நெல் விலை", 0.9), "en-IN": ("nel price", 0.4)})
+    stt.transcribe_audio(b"RIFF" + b"\x00" * 16)
+    primaries = {c["language_code"] for c in captured}
+    assert primaries == {"ta-IN", "en-IN"}   # two passes, both languages
+
+
+def test_higher_confidence_wins_regardless_of_app_language(monkeypatch):
+    import stt
+    # App set to Tamil, but the farmer spoke English — the English-primary
+    # pass is far more confident and must win (this was the transliteration
+    # bug: "வாட்ஸ் த டு பட் மை ரைஸ்").
+    _dual_stt(monkeypatch, {
+        "ta-IN": ("வாட்ஸ் த டு", 0.5), "en-IN": ("what to do", 0.9)})
+    assert stt.transcribe_audio(b"RIFF" + b"\x00" * 16, language="ta") == "what to do"
+
+
+def test_app_language_wins_close_calls(monkeypatch):
+    import stt
+    _dual_stt(monkeypatch, {
+        "ta-IN": ("நெல் நிலை", 0.80), "en-IN": ("nel nilai", 0.82)})
+    assert stt.transcribe_audio(b"RIFF" + b"\x00" * 16, language="ta") == "நெல் நிலை"
+
+
+def test_one_pass_failing_uses_the_other(monkeypatch):
+    import stt
+    _dual_stt(monkeypatch, {
+        "ta-IN": RuntimeError("quota"), "en-IN": ("tomato price", 0.7)})
+    assert stt.transcribe_audio(b"RIFF" + b"\x00" * 16) == "tomato price"
+
+
+def test_both_passes_empty_returns_empty(monkeypatch):
+    import stt
+    _dual_stt(monkeypatch, {"ta-IN": ("", 0.0), "en-IN": ("", 0.0)})
+    assert stt.transcribe_audio(b"RIFF" + b"\x00" * 16) == ""
+
+
 def test_long_audio_results_are_joined(monkeypatch):
     # Google splits long utterances into multiple results — the transcript
     # must join all of them, not just the first phrase.

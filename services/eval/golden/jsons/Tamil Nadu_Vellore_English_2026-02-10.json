@@ -1,0 +1,130 @@
+{
+  "district": "Vellore",
+  "bulletin_no": "012/2026",
+  "bulletin_date": "2026-02-10",
+  "forecast_period": "11.02.2026-15.02.2026",
+  "livestock_advisories": [
+    {
+      "animal": "general",
+      "animal_ta": "கால்நடைகள்",
+      "priority": "medium",
+      "category": "weather",
+      "action_gov": "Till the inclement weather the livestock must not be allowed for grazing in early morning hours.",
+      "action_simple": "Do not allow livestock to graze during early morning hours until the weather improves.",
+      "action_ta": "வானிலை சீராகும் வரை அதிகாலை நேரத்தில் கால்நடைகளை மேய்ச்சலுக்கு விடாதீங்க.",
+      "reason_gov": null,
+      "reason_simple": "Cold and misty weather conditions can affect livestock health.",
+      "reason_ta": "குளிர் மற்றும் பனிமூட்டம் கால்நடைகளின் உடல்நலத்தை பாதிக்கலாம்."
+    },
+    {
+      "animal": "general",
+      "animal_ta": "கால்நடைகள்",
+      "priority": "medium",
+      "category": "weather",
+      "action_gov": "Drinking water must be warmed to body temperature so as to avoid drip in body temperature.",
+      "action_simple": "Provide slightly warm drinking water to livestock.",
+      "action_ta": "கால்நடைகளுக்கு சற்று வெதுவெதுப்பான குடிநீர் கொடுங்க.",
+      "reason_gov": "to avoid drip in body temperature.",
+      "reason_simple": "to prevent reduction in body temperature due to cold weather.",
+      "reason_ta": "குளிரால் உடல் வெப்பம் குறையாம இருக்க."
+    },
+    {
+      "animal": "general",
+      "animal_ta": "கால்நடைகள்",
+      "priority": "low",
+      "category": "nutrition",
+      "action_gov": "The livestock must be provided with vitamins and mineral supplementation to maintain good health during cold weather.",
+      "action_simple": "Provide vitamin and mineral supplements to livestock.",
+      "action_ta": "கால்நடைகளுக்கு வைட்டமின் மற்றும் தாதுச் சத்து கலவைகள் கொடுங்க.",
+      "reason_gov": "to maintain good health during cold weather.",
+      "reason_simple": "to maintain good health during cold weather.",
+      "reason_ta": "குளிர் காலத்திலும் கால்நடைகள் ஆரோக்கியமாக இருக்க."
+    },
+    {
+      "animal": "general",
+      "animal_ta": "கால்நடைகள்",
+      "priority": "medium",
+      "category": "housing",
+      "action_gov": "Pregnant animals nearing parturition should be housed separately in clean dry shelter and must be protected from cold stress by covering the side walls.",
+      "action_simple": "Keep pregnant animals close to delivery in separate clean and dry shelters and protect them from cold.",
+      "action_ta": "கன்று போக இருக்கிற கால்நடைகளை தனியா சுத்தமான உலர்ந்த கொட்டகையில வச்சு குளிரிலிருந்து பாதுகாத்துக்கோங்க.",
+      "reason_gov": null,
+      "reason_simple": "Pregnant animals are more vulnerable to cold stress.",
+      "reason_ta": "கர்ப்பமான கால்நடைகளுக்கு குளிர் பாதிப்பு அதிகமா இருக்கும்."
+    },
+    {
+      "animal": "cattle",
+      "animal_ta": "கன்றுகள்",
+      "priority": "medium",
+      "category": "housing",
+      "action_gov": "The young calf shed must be adequately bedded to prevent cold stress which is very detrimental to the young stock.",
+      "action_simple": "Provide adequate bedding in calf sheds.",
+      "action_ta": "கன்றுகள் இருக்கும் கொட்டகையில போதுமான படுக்கை வசதி ஏற்படுத்துங்க.",
+      "reason_gov": "to prevent cold stress.",
+      "reason_simple": "to protect young calves from cold stress.",
+      "reason_ta": "கன்றுகளுக்கு குளிர் பாதிப்பு வராம இருக்க."
+    },
+    {
+      "animal": "rabbit",
+      "animal_ta": "முயல்",
+      "priority": "medium",
+      "category": "breeding",
+      "action_gov": "Rabbit may be allowed by mating now due to conductive environment rabbit will kindle more bunnies during these months due to which necessary reproductive management must be followed.",
+      "action_simple": "This is a suitable season for rabbit breeding. Follow proper breeding management practices.",
+      "action_ta": "இந்த காலம் முயல் இனப்பெருக்கத்துக்கு ஏற்றது. சரியான இனப்பெருக்க மேலாண்மை முறைகளை பின்பற்றுங்க.",
+      "reason_gov": "due to conductive environment rabbit will kindle more bunnies during these months.",
+      "reason_simple": "Current weather conditions support better reproduction in rabbits.",
+      "reason_ta": "தற்போதைய சூழ்நிலை முயல்களின் இனப்பெருக்கத்துக்கு ஏற்றதாக உள்ளது."
+    },
+    {
+      "animal": "pig",
+      "animal_ta": "பன்றி",
+      "priority": "medium",
+      "category": "weather",
+      "action_gov": "Newly born piglets must be protected from cold drafts.",
+      "action_simple": "Protect newborn piglets from cold air.",
+      "action_ta": "புதுசா பிறந்த குட்டிப் பன்றிகளை குளிர் காற்றிலிருந்து பாதுகாத்துக்கோங்க.",
+      "reason_gov": null,
+      "reason_simple": null,
+      "reason_ta": null
+    }
+  ],
+  "crop_advisories": [
+    {
+      "crop": "rice",
+      "crop_ta": "நெல்",
+      "priority": "high",
+      "category": "pest",
+      "action_gov": "To manage them, spray carbosulfan 400 ml/ac or cartap hydrochloride 600 g/ac during morning or evening hours.",
+      "action_simple": "If leaf folder or stem borer attack is observed in paddy, spray carbosulfan 400 ml/ac or cartap hydrochloride 600 g/ac.",
+      "action_ta": "நெல் வயலில் இலைச்சுருட்டுப் புழு அல்லது தண்டுப்புழு தாக்குதல் தெரிஞ்சா ஒரு ஏக்கருக்கு கார்போசல்பான் 400 மி.லி அல்லது கார்டாப் 600 கிராம் தெளிக்கவும்.",
+      "reason_gov": "Due to prevailing weather conditions leaf folder and stem borer infestation found in paddy crop.",
+      "reason_simple": "Current weather conditions favour leaf folder and stem borer infestation.",
+      "reason_ta": "தற்போதைய வானிலை காரணமாக இலைச்சுருட்டுப் புழு மற்றும் தண்டுப்புழு தாக்குதல் அதிகரிக்கிறது."
+    },
+    {
+      "crop": "rice",
+      "crop_ta": "நெல்",
+      "priority": "medium",
+      "category": "monitoring",
+      "action_gov": "The farmers are advised to monitor the field, if symptoms are observed it's advised to spray Chlorantraniliprole 18.5% 150 ml/ha.",
+      "action_simple": "Monitor paddy fields regularly and, if symptoms appear, spray chlorantraniliprole 18.5% at 150 ml/ha.",
+      "action_ta": "நெல் வயலை அடிக்கடி கவனிச்சு பாருங்க. தாக்குதல் தெரிஞ்சா குளோரான்ட்ரானிலிப்ரோல் 18.5% ஒரு ஹெக்டேருக்கு 150 மி.லி தெளிக்கவும்.",
+      "reason_gov": "The forecasted weather may cause stem borer and leaf folder infestation in rice crop.",
+      "reason_simple": "Upcoming weather conditions may increase stem borer and leaf folder infestation.",
+      "reason_ta": "வரவிருக்கும் வானிலை காரணமாக தண்டுப்புழு மற்றும் இலைச்சுருட்டுப் புழு தாக்குதல் அதிகரிக்க வாய்ப்பு உள்ளது."
+    },
+    {
+      "crop": "groundnut",
+      "crop_ta": "நிலக்கடலை",
+      "priority": "high",
+      "category": "pest",
+      "action_gov": "To control install pheromone trap 5 nos/ac. Spray flubendiamide 20 WG 120 gram/ac or Quinalphos 20 AF @ 500ml/ac.",
+      "action_simple": "To control tobacco caterpillar in groundnut, install 5 pheromone traps per acre and spray flubendiamide 20 WG 120 g/ac or quinalphos 20 AF 500 ml/ac.",
+      "action_ta": "நிலக்கடலையில் புகையிலை கம்பளிப்புழுவை கட்டுப்படுத்த ஒரு ஏக்கருக்கு 5 பெரோமோன் வலைகளை அமைத்து, ஃப்ளூபென்டியமைடு 20 WG 120 கிராம்/ஏக்கர் அல்லது குயினால்பாஸ் 20 AF 500 மி.லி/ஏக்கர் தெளிக்கவும்.",
+      "reason_gov": "Due to prevailing weather conditions, there are chances of tobacco caterpillar in groundnut.",
+      "reason_simple": "Current weather conditions favour tobacco caterpillar infestation in groundnut.",
+      "reason_ta": "தற்போதைய வானிலை காரணமாக நிலக்கடலையில் புகையிலை கம்பளிப்புழு தாக்குதல் ஏற்பட வாய்ப்பு உள்ளது."
+    }
+  ]
+}

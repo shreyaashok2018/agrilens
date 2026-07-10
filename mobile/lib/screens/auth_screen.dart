@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../services/app_prefs.dart';
 import '../services/profile_service.dart';
 
 /// Phone OTP login — farmer enters mobile number, gets SMS OTP.
@@ -23,11 +24,22 @@ class _AuthScreenState extends State<AuthScreen> {
   String? _verificationId;
   String? _error;
 
+  // Language is selectable before login; carried into onboarding via AppPrefs.
+  String _language = AppPrefs.language;
+  bool get _isTamil => _language == 'ta';
+
   static const _green = Color(0xFF2D6A4F);
+
+  void _toggleLanguage() {
+    setState(() => _language = _language == 'ta' ? 'en' : 'ta');
+    AppPrefs.language = _language;
+  }
 
   Future<void> _sendOtp() async {
     if (!_consentGiven) {
-      setState(() => _error = 'தயவுசெய்து ஒப்புதல் பெட்டியை தேர்வு செய்யவும். / Please accept the consent to continue.');
+      setState(() => _error = _isTamil
+          ? 'தயவுசெய்து ஒப்புதல் பெட்டியை தேர்வு செய்யவும்.'
+          : 'Please accept the consent to continue.');
       return;
     }
     final phone = _phoneCtrl.text.trim();
@@ -115,16 +127,40 @@ class _AuthScreenState extends State<AuthScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 24),
-              // Logo / title
+              // Logo / title + language toggle (usable before anything else)
               Row(children: [
                 Icon(Icons.eco_rounded, color: green, size: 36),
                 const SizedBox(width: 10),
                 Text('AgriLens',
                   style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: green)),
+                const Spacer(),
+                GestureDetector(
+                  onTap: _toggleLanguage,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: green.withOpacity(0.1),
+                      border: Border.all(color: green.withOpacity(0.4)),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      _isTamil ? 'தமிழ் | EN' : 'TA | Eng',
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: green,
+                          letterSpacing: 0.5),
+                    ),
+                  ),
+                ),
               ]),
               const SizedBox(height: 8),
-              const Text('வணக்கம்! உங்கள் தொலைபேசி எண்ணை கொடுங்கள்.',
-                style: TextStyle(fontSize: 15, color: Colors.black54)),
+              Text(
+                _isTamil
+                    ? 'வணக்கம்! உங்கள் தொலைபேசி எண்ணை கொடுங்கள்.'
+                    : 'Welcome! Enter your mobile number to begin.',
+                style: const TextStyle(fontSize: 15, color: Colors.black54)),
               const SizedBox(height: 32),
 
               if (!_codeSent) ...[
@@ -155,30 +191,55 @@ class _AuthScreenState extends State<AuthScreen> {
                     title: RichText(
                       text: TextSpan(
                         style: const TextStyle(fontSize: 13, color: Colors.black87, height: 1.4),
-                        children: [
-                          const TextSpan(
-                            text: 'இந்த ஆய்வின் ',
-                          ),
-                          TextSpan(
-                            text: 'தகவல் மற்றும் ஒப்புதல் விவரங்களை',
-                            style: const TextStyle(
-                              color: _green,
-                              decoration: TextDecoration.underline,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            recognizer: TapGestureRecognizer()
-                              ..onTap = () => _showConsentSummary(context),
-                          ),
-                          const TextSpan(text: ' படித்தேன். AgriLens ஆய்வில் பங்கேற்க '),
-                          const TextSpan(
-                            text: 'ஒப்புகிறேன்.',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          const TextSpan(
-                            text: '\nI have read the consent info and agree to participate.',
-                            style: TextStyle(fontSize: 11.5, color: Colors.black45),
-                          ),
-                        ],
+                        children: _isTamil
+                            ? [
+                                const TextSpan(text: 'இந்த ஆய்வின் '),
+                                TextSpan(
+                                  text: 'தகவல் மற்றும் ஒப்புதல் விவரங்களை',
+                                  style: const TextStyle(
+                                    color: _green,
+                                    decoration: TextDecoration.underline,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  recognizer: TapGestureRecognizer()
+                                    ..onTap = () => _showConsentSummary(context),
+                                ),
+                                const TextSpan(
+                                    text: ' படித்தேன். AgriLens ஆய்வில் பங்கேற்க '),
+                                const TextSpan(
+                                  text: 'ஒப்புகிறேன்.',
+                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                                const TextSpan(
+                                  text:
+                                      '\nI have read the consent info and agree to participate.',
+                                  style: TextStyle(fontSize: 11.5, color: Colors.black45),
+                                ),
+                              ]
+                            : [
+                                const TextSpan(text: 'I have read the '),
+                                TextSpan(
+                                  text: 'study information and consent details',
+                                  style: const TextStyle(
+                                    color: _green,
+                                    decoration: TextDecoration.underline,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  recognizer: TapGestureRecognizer()
+                                    ..onTap = () => _showConsentSummary(context),
+                                ),
+                                const TextSpan(text: ' and '),
+                                const TextSpan(
+                                  text: 'agree to participate',
+                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                                const TextSpan(text: ' in the AgriLens study.'),
+                                const TextSpan(
+                                  text:
+                                      '\nஆய்வு விவரங்களை படித்தேன்; பங்கேற்க ஒப்புகிறேன்.',
+                                  style: TextStyle(fontSize: 11.5, color: Colors.black45),
+                                ),
+                              ],
                       ),
                     ),
                     controlAffinity: ListTileControlAffinity.leading,
@@ -194,7 +255,9 @@ class _AuthScreenState extends State<AuthScreen> {
                   enabled: _consentGiven,
                   decoration: InputDecoration(
                     prefixText: '+91 ',
-                    labelText: 'Mobile Number / கைபேசி எண்',
+                    labelText: _isTamil
+                        ? 'கைபேசி எண் (Mobile Number)'
+                        : 'Mobile Number (கைபேசி எண்)',
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                     filled: true,
                     fillColor: _consentGiven ? Colors.white : Colors.grey.shade100,
@@ -216,12 +279,16 @@ class _AuthScreenState extends State<AuthScreen> {
                     child: _loading
                         ? const CircularProgressIndicator(
                             color: Colors.white, strokeWidth: 2)
-                        : const Text('OTP அனுப்பு', style: TextStyle(fontSize: 16)),
+                        : Text(_isTamil ? 'OTP அனுப்பு' : 'Send OTP',
+                            style: const TextStyle(fontSize: 16)),
                   ),
                 ),
               ] else ...[
                 // OTP input
-                Text('${_phoneCtrl.text} க்கு OTP அனுப்பப்பட்டது',
+                Text(
+                  _isTamil
+                      ? '${_phoneCtrl.text} க்கு OTP அனுப்பப்பட்டது'
+                      : 'OTP sent to ${_phoneCtrl.text}',
                   style: const TextStyle(color: Colors.black54)),
                 const SizedBox(height: 16),
                 TextField(
@@ -251,13 +318,14 @@ class _AuthScreenState extends State<AuthScreen> {
                     child: _loading
                         ? const CircularProgressIndicator(
                             color: Colors.white, strokeWidth: 2)
-                        : const Text('உள்நுழை', style: TextStyle(fontSize: 16)),
+                        : Text(_isTamil ? 'உள்நுழை' : 'Sign in',
+                            style: const TextStyle(fontSize: 16)),
                   ),
                 ),
                 TextButton(
                   onPressed: () =>
                       setState(() { _codeSent = false; _otpCtrl.clear(); }),
-                  child: const Text('எண்ணை மாற்று'),
+                  child: Text(_isTamil ? 'எண்ணை மாற்று' : 'Change number'),
                 ),
               ],
 
@@ -287,7 +355,9 @@ class _AuthScreenState extends State<AuthScreen> {
               const SizedBox(height: 32),
               Center(
                 child: Text(
-                  'DPDPA 2023 — உங்கள் தனிப்பட்ட தகவல் பாதுகாப்பாக வைக்கப்படும்.',
+                  _isTamil
+                      ? 'DPDPA 2023 — உங்கள் தனிப்பட்ட தகவல் பாதுகாப்பாக வைக்கப்படும்.'
+                      : 'DPDPA 2023 — your personal data is kept safe.',
                   textAlign: TextAlign.center,
                   style: const TextStyle(fontSize: 11, color: Colors.black38),
                 ),
