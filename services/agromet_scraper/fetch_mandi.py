@@ -90,6 +90,12 @@ def main() -> None:
     tn, tn_complete = _fetch_all(api_key, {}, max_pages=MAX_TN_PAGES)
     print(f"Tamil Nadu: {len(tn)} rows (complete={tn_complete})")
 
+    # data.gov.in soft-blocks some datacenter IPs by returning 200 with an
+    # EMPTY record set (no error). Writing that would wipe a good snapshot, so
+    # refuse to overwrite with nothing — keep yesterday's prices instead.
+    if not vellore and not tn:
+        sys.exit("Fetched 0 rows (likely IP soft-block) — keeping previous snapshot")
+
     snapshot = {
         "fetched_at": datetime.now(timezone.utc).isoformat(),
         "vellore": vellore,
