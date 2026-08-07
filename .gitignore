@@ -3,6 +3,10 @@
 .env.local
 .env.*.local
 
+# Built release APKs — too large for git; archived to Google Drive instead.
+# The versioning process and changelog live in docs/RELEASES.md.
+releases/
+
 # Python
 __pycache__/
 *.py[cod]
@@ -61,3 +65,6 @@ services/agromet_scraper/exec -1 /
 *.log
 logs/
 .firebase/
+
+# Smoke test cached anonymous login (local only)
+services/eval/.smoke_auth.json

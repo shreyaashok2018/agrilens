@@ -34,7 +34,9 @@ class _NavShellState extends State<NavShell> {
     // automatically, but the voicebot's GCS copy is plain HTTP — re-push it
     // on every launch so it can't stay stale for long.
     ApiService().syncProfile(_profile).ignore();
+    AppEvents.setUser(_profile.uid, _profile.language);
     AppEvents.log('app_open', tag: _profile.language);
+    AppEvents.screen('vaani');
   }
 
   /// Flip language and persist to Firestore + voicebot.
@@ -124,7 +126,14 @@ class _NavShellState extends State<NavShell> {
             firstRun: widget.firstRun,
             onGoToProfile: () => setState(() => _tab = 2),
           ),
-          AdvisoriesScreen(profile: _profile),
+          // Key on the crop list so editing crops rebuilds this tab and
+          // refetches market prices. The profile is mutated in place, so a
+          // value-derived key is the reliable change signal (didUpdateWidget
+          // would compare the list to itself).
+          AdvisoriesScreen(
+            key: ValueKey('adv:${_profile.primaryCrops.join(",")}'),
+            profile: _profile,
+          ),
           ProfileScreen(
             profile: _profile,
             onProfileUpdated: _onProfileUpdated,
@@ -138,7 +147,9 @@ class _NavShellState extends State<NavShell> {
         selectedIndex: _tab,
         onDestinationSelected: (i) {
           setState(() => _tab = i);
-          AppEvents.log('tab_view', tag: const ['vaani', 'advisories', 'profile'][i]);
+          final screen = const ['vaani', 'advisories', 'profile'][i];
+          AppEvents.log('tab_view', tag: screen);
+          AppEvents.screen(screen);
         },
         backgroundColor: Colors.white,
         indicatorColor: const Color(0xFFD1F0D9),

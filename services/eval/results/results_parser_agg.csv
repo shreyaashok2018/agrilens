@@ -1,0 +1,7 @@
+model,mean_json_valid,mean_schema_adherence,mean_crop_recall,mean_crop_precision,mean_field_accuracy,mean_action_jaccard,mean_action_similarity_02,mean_livestock_recall,mean_tamil_quality_score,mean_hallucination_rate,mean_cost_usd,mean_latency_ms,n_bulletins,n_errors
+gemini-2.5-flash,1.0,1.0,1.0,0.98,0.9052,0.2815,0.7369,0.6834,4.4761,0.0,0.0089,16595.07,30,0
+gemini-3.5-flash,0.9,0.9,0.9,0.98,0.9256,0.261,0.7016,0.6472,4.3073,0.0198,0.0014,23472.63,30,0
+gemini-3.6-flash,1.0,1.0,1.0,0.98,0.9099,0.2888,0.8067,0.725,3.9903,0.0554,0.0013,25215.2133,30,0
+gemma-4-31b,0.2667,0.2667,0.2667,0.98,0.9762,0.0758,0.2025,0.1889,3.9227,0.0,0.0,370007.8,30,22
+gpt-oss-20b,0.7,0.7,0.7,0.98,0.9259,0.2125,0.5838,0.5083,3.2521,0.01,0.0,361682.1633,30,0
+llama-3.3-70b,0.5667,0.5667,0.5667,0.98,0.9428,0.0785,0.1999,0.4028,3.7162,0.0,0.0019,147661.3,30,13

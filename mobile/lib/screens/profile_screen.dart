@@ -36,10 +36,9 @@ enum _SaveStatus { idle, saving, saved, queued }
 class _ProfileScreenState extends State<ProfileScreen> {
   late FarmerProfile _profile;
 
-  final _nameCtrl    = TextEditingController();
-  final _villageCtrl = TextEditingController();
-  final _talukCtrl   = TextEditingController();
-  final _sizeCtrl    = TextEditingController();
+  final _nameCtrl  = TextEditingController();
+  final _talukCtrl = TextEditingController();
+  final _sizeCtrl  = TextEditingController();
   final _customCropCtrl      = TextEditingController();
   final _customLivestockCtrl = TextEditingController();
 
@@ -55,7 +54,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     _syncFromWidget();
-    for (final c in [_nameCtrl, _villageCtrl, _talukCtrl, _sizeCtrl]) {
+    for (final c in [_nameCtrl, _talukCtrl, _sizeCtrl]) {
       c.addListener(_onTextEdited);
     }
   }
@@ -78,7 +77,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _suspendAutosave  = true;
     _profile          = widget.profile;
     _nameCtrl.text    = _profile.name            ?? '';
-    _villageCtrl.text = _profile.village          ?? '';
     _talukCtrl.text   = _profile.taluk            ?? '';
     _sizeCtrl.text    = _profile.farmSizeAcres?.toString() ?? '';
     _suspendAutosave  = false;
@@ -89,7 +87,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _debounce?.cancel();
     _statusReset?.cancel();
     _nameCtrl.dispose();
-    _villageCtrl.dispose();
     _talukCtrl.dispose();
     _sizeCtrl.dispose();
     _customCropCtrl.dispose();
@@ -115,7 +112,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _autosave() async {
     _profile
       ..name          = _nameCtrl.text.trim().isEmpty ? null : _nameCtrl.text.trim()
-      ..village       = _villageCtrl.text.trim().isEmpty ? null : _villageCtrl.text.trim()
       ..taluk         = _talukCtrl.text.trim().isEmpty ? null : _talukCtrl.text.trim()
       ..farmSizeAcres = double.tryParse(_sizeCtrl.text.trim())
       // Never revoke onboarding: a profile edit must not send the farmer back
@@ -349,10 +345,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 _isTamil ? 'பெயர்' : 'Name',
                 _isTamil ? 'உங்கள் பெயர்' : 'Your name',
                 TextInputType.name),
-            _field(_villageCtrl,
-                _isTamil ? 'கிராமம்' : 'Village',
-                _isTamil ? 'கிராமத்தின் பெயர்' : 'Village name',
-                TextInputType.text),
             _field(_talukCtrl,
                 _isTamil ? 'தாலுகா' : 'Taluk',
                 _isTamil ? 'உதா: வேலூர்' : 'e.g. Vellore',
@@ -584,10 +576,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _isTamil ? 'Account' : 'கணக்கு'),
           _card(children: [
             Row(children: [
-              const Icon(Icons.phone_rounded, size: 18, color: Colors.black38),
+              const Icon(Icons.person_rounded, size: 18, color: Colors.black38),
               const SizedBox(width: 8),
               Text(
-                FirebaseAuth.instance.currentUser?.phoneNumber ?? '—',
+                // Username/password auth stores the username as the local
+                // part of a synthetic "{username}@agrilens.local" email —
+                // strip the suffix back off for display.
+                FirebaseAuth.instance.currentUser?.email
+                        ?.split('@').first ??
+                    '—',
                 style: const TextStyle(fontSize: 14, color: Colors.black54),
               ),
             ]),

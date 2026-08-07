@@ -110,6 +110,14 @@ def test_known_english_crop_expands_to_group():
     assert "paddy" in terms and "நெல்" in terms
 
 
+def test_underscore_profile_keys_expand():
+    # Profile keys use underscores (kCrops: 'pearl_millet', 'finger_millet');
+    # the synonym table uses spaces. Regression: the literal underscore string
+    # matched no market commodity, so those crops never showed prices.
+    assert "bajra" in _expand_crop_terms("pearl_millet")
+    assert "ragi" in _expand_crop_terms("finger_millet")
+
+
 def test_tamil_crop_name_expands():
     terms = _expand_crop_terms("நெல்")
     assert "rice" in terms
@@ -486,3 +494,165 @@ def test_market_price_prefers_gcs_snapshot(monkeypatch):
     assert r2["prices"][0]["commodity"] == "Turmeric"
 
     assert api_calls["n"] == 0   # live API never touched
+
+
+# ── IMD official weather (warnings, rainfall, nowcast) ────────────────────────
+# Real sample shapes below are taken verbatim from the live api.imd.gov.in
+# response for Vellore (Obj_id 79) — not invented, to keep the field-name
+# quirks (typos, mixed date formats) honest.
+
+_IMD_WARNING_SAMPLE = {
+    "Obj_id": "79", "Date": "2026-08-06", "District": "VELLORE",
+    "Day_1": "4", "Day_2": "4", "Day_3": "4", "Day_4": "1", "Day_5": "1",
+    "Day1_Color": "3", "Day2_Color": "3", "Day3_Color": "3",
+    "Day4_Color": "4", "Day5_Color": "4",
+    "updated_at": "2026-08-06 14:34:34",
+}
+
+_IMD_RAINFALL_SAMPLE = {
+    "OBJ_ID": "79", "District": "VELLORE", "State": "TAMIL NADU", "Date": "2026-08-06",
+    "Daily Actual": "0.30", "Daily Normal": "2.60", "Daily Departure Per": "-90%",
+    "Daily Category": "LD",
+    "Week Date": "06-08-2026", "Weekly Actual": "0.30", "Weekly Normal": "2.60",
+    "Weekly Departure Per": "-90%", "Weekly Category": "LD",
+    "Cumulative Date": "2026-06-01", "Cumulative Actual": "103.40",
+    "Cumulative Normal": "179.80", "Cumulative Departue Per": "-42%",  # sic, IMD's typo
+    "Cumulative Category": "D",
+    "Monthly Date": ",,From 01-08-2026 To 06-08-2026,,,,,,,,\r",
+    "Monthly Acutual": "32.30",  # sic, IMD's typo
+    "Monthly Normal": "17.50", "Monthly Departure Per": "85%", "Monthly Category": "LE",
+}
+
+_IMD_NOWCAST_ACTIVE_SAMPLE = {
+    "Obj_id": "79", "State_District": "VELLORE", "Date": "2026-08-06",
+    "cat1": "0", "cat2": "0", "cat3": "0", "cat4": "4", "cat5": "0", "cat6": "0",
+    "cat7": "7", "cat8": "0", "cat9": "0", "cat10": "0", "cat11": "0", "cat12": "0",
+    "cat13": "0", "cat14": "0", "cat15": "0", "cat16": "", "cat17": "0",
+    "cat18": "0", "cat19": "0", "message": "", "toi": "1900", "vupto": "2200",
+    "color": "2",
+}
+
+_IMD_NOWCAST_CLEAR_SAMPLE = {
+    "Obj_id": "79", "State_District": "VELLORE", "Date": "2026-08-06",
+    "cat1": "1", "cat2": "0", "cat3": "0", "cat4": "0", "cat5": "0", "cat6": "0",
+    "cat7": "0", "cat8": "0", "cat9": "0", "cat10": "0", "cat11": "0", "cat12": "0",
+    "cat13": "0", "cat14": "0", "cat15": "0", "cat16": "", "cat17": "0",
+    "cat18": "0", "cat19": "0", "message": "", "toi": "1600", "vupto": "1900",
+    "color": "1",
+}
+
+
+def test_parse_imd_warning_decodes_codes_and_colors():
+    out = data_sources._parse_imd_warning(_IMD_WARNING_SAMPLE)
+    assert out["district"] == "VELLORE"
+    day1, day4 = out["days"][0], out["days"][3]
+    assert day1["hazards"] == ["Thunderstorm & Lightning, Squall"]
+    # districtwarning's OWN color scale: 3 = Yellow (NOT the nowcast scale)
+    assert day1["severity"] == "Yellow"
+    # Day 4 code "1" (No Warning) must be dropped, not shown as a hazard
+    assert day4["hazards"] == []
+    assert day4["severity"] == "Green"
+
+
+def test_parse_imd_warning_multiple_codes_one_day():
+    w = dict(_IMD_WARNING_SAMPLE, Day_1="2,4", Day1_Color="1")
+    out = data_sources._parse_imd_warning(w)
+    assert out["days"][0]["hazards"] == ["Heavy Rain", "Thunderstorm & Lightning, Squall"]
+    assert out["days"][0]["severity"] == "Red"   # warning scale: 1 = Red
+
+
+def test_parse_imd_rainfall_decodes_categories_and_handles_imd_typos():
+    out = data_sources._parse_imd_rainfall(_IMD_RAINFALL_SAMPLE)
+    assert out["daily"]["category"] == "Large Deficient"
+    assert out["daily"]["actual_mm"] == "0.30"
+    assert out["season_to_date"]["category"] == "Deficient"
+    assert out["season_to_date"]["departure_pct"] == "-42%"
+    # "Monthly Acutual" (IMD's own typo) must still be read correctly
+    assert out["monthly"]["actual_mm"] == "32.30"
+    assert out["monthly"]["category"] == "Large Excess"
+
+
+def test_parse_imd_nowcast_decodes_active_categories():
+    out = data_sources._parse_imd_nowcast(_IMD_NOWCAST_ACTIVE_SAMPLE)
+    assert out["district"] == "VELLORE"
+    assert "Light thunderstorms" in out["active_conditions"]
+    assert "Moderate rain" in out["active_conditions"]
+    # nowcast's OWN color scale: 2 = Yellow (opposite direction of warning's)
+    assert out["severity"] == "Yellow"
+    assert out["valid_from_hhmm"] == "1900"
+    assert out["valid_until_hhmm"] == "2200"
+
+
+def test_parse_imd_nowcast_all_clear_has_no_active_conditions():
+    out = data_sources._parse_imd_nowcast(_IMD_NOWCAST_CLEAR_SAMPLE)
+    # cat1 = "No significant weather" must not be listed as an active hazard
+    assert out["active_conditions"] == []
+    assert out["severity"] == "Green"
+
+
+def test_get_weather_warning_combines_all_three(monkeypatch):
+    monkeypatch.setattr(data_sources, "_load_imd_snapshot", lambda: {
+        "fetched_at": "2026-08-06T14:00:00+00:00",
+        "warning": _IMD_WARNING_SAMPLE,
+        "rainfall": _IMD_RAINFALL_SAMPLE,
+        "nowcast": _IMD_NOWCAST_ACTIVE_SAMPLE,
+    })
+    out = data_sources.get_weather_warning()
+    assert out["source"] == "IMD (India Meteorological Department)"
+    assert out["warning"]["days"][0]["hazards"]
+    assert out["rainfall"]["daily"]["category"] == "Large Deficient"
+    assert out["nowcast"]["active_conditions"]
+
+
+def test_get_weather_warning_missing_snapshot_returns_error(monkeypatch):
+    monkeypatch.setattr(data_sources, "_load_imd_snapshot", lambda: {})
+    out = data_sources.get_weather_warning()
+    assert "error" in out
+
+
+def test_prefetch_includes_active_warning(monkeypatch):
+    _weather_ok(monkeypatch)
+    monkeypatch.setattr(data_sources, "_load_imd_snapshot", lambda: {
+        "fetched_at": "2026-08-06T14:00:00+00:00",
+        "warning": _IMD_WARNING_SAMPLE, "rainfall": None, "nowcast": None,
+    })
+    out = build_prefetch_context([], [])
+    assert "WEATHER WARNINGS" in out
+    assert "Thunderstorm & Lightning" in out
+
+
+def test_prefetch_omits_warning_section_when_all_clear(monkeypatch):
+    _weather_ok(monkeypatch)
+    all_clear_warning = dict(_IMD_WARNING_SAMPLE,
+                             Day_1="1", Day_2="1", Day_3="1",
+                             Day1_Color="4", Day2_Color="4", Day3_Color="4")
+    monkeypatch.setattr(data_sources, "_load_imd_snapshot", lambda: {
+        "fetched_at": "2026-08-06T14:00:00+00:00",
+        "warning": all_clear_warning,
+        "rainfall": dict(_IMD_RAINFALL_SAMPLE, **{
+            "Daily Category": "N", "Cumulative Category": "N"}),
+        "nowcast": _IMD_NOWCAST_CLEAR_SAMPLE,
+    })
+    out = build_prefetch_context([], [])
+    # No active hazard, no notable rainfall departure, no active nowcast —
+    # the section must be silent rather than adding "all clear" noise.
+    assert "WEATHER WARNINGS" not in out
+
+
+def test_advisory_bundle_includes_weather_warning(monkeypatch):
+    _weather_ok(monkeypatch)
+    monkeypatch.setattr(data_sources, "_load_imd_snapshot", lambda: {
+        "fetched_at": "2026-08-06T14:00:00+00:00",
+        "warning": _IMD_WARNING_SAMPLE, "rainfall": _IMD_RAINFALL_SAMPLE,
+        "nowcast": _IMD_NOWCAST_ACTIVE_SAMPLE,
+    })
+    bundle = get_advisory_bundle()
+    assert bundle["weather_warning"] is not None
+    assert bundle["weather_warning"]["warning"]["days"][0]["hazards"]
+
+
+def test_advisory_bundle_weather_warning_none_when_unavailable(monkeypatch):
+    _weather_ok(monkeypatch)
+    monkeypatch.setattr(data_sources, "_load_imd_snapshot", lambda: {})
+    bundle = get_advisory_bundle()
+    assert bundle["weather_warning"] is None

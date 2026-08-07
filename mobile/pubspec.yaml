@@ -12,9 +12,10 @@ dependencies:
     sdk: flutter
 
   # Firebase
-  firebase_core: ^3.14.0
-  firebase_auth: ^5.0.0         # phone OTP login
-  cloud_firestore: ^5.0.0       # farmer memory / profile
+  firebase_core: ^4.12.1
+  firebase_auth: ^6.5.6         # phone OTP login
+  cloud_firestore: ^6.7.1       # farmer memory / profile
+  firebase_analytics: ^12.4.5   # usage dashboards (consent v3 covers this)
 
   # Audio recording + playback
   record: ^7.1.0                # mic → WAV/M4A → send to /voice
@@ -32,6 +33,22 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^3.0.0
+  flutter_launcher_icons: ^0.14.3   # generates all icon sizes from one PNG
+
+# App icon: the AgriLens emblem (wheat + circuit circles from the logo).
+# Save a square PNG (1024×1024, white background, ~15% margin so Android's
+# adaptive-icon circle mask doesn't clip it) as assets/icon/app_icon.png,
+# then run:  dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/app_icon.png"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/icon/app_icon.png"
+  web:
+    generate: true                  # favicon + PWA icons for the hosted app
+    background_color: "#FFFFFF"
+    theme_color: "#3E6B3F"          # AgriLens green
 
 flutter:
   uses-material-design: true

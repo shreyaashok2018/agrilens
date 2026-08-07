@@ -102,6 +102,31 @@ def test_both_passes_empty_returns_empty(monkeypatch):
     assert stt.transcribe_audio(b"RIFF" + b"\x00" * 16) == ""
 
 
+# ── transcribe_audio_detailed — winner language + both confidences ───────────
+# (used by main.py to log how often farmers code-switch relative to their
+# app-language setting; transcribe_audio() itself is unchanged, tested above)
+
+def test_detailed_reports_winner_and_both_confidences(monkeypatch):
+    import stt
+    _dual_stt(monkeypatch, {
+        "ta-IN": ("வாட்ஸ் த டு", 0.5), "en-IN": ("what to do", 0.9)})
+    result = stt.transcribe_audio_detailed(b"RIFF" + b"\x00" * 16, language="ta")
+    assert result.text == "what to do"
+    assert result.winner_lang == "en"
+    assert result.ta_confidence == 0.5
+    assert result.en_confidence == 0.9
+
+
+def test_detailed_reports_confidences_even_on_total_failure(monkeypatch):
+    import stt
+    _dual_stt(monkeypatch, {"ta-IN": ("", 0.0), "en-IN": ("", 0.0)})
+    result = stt.transcribe_audio_detailed(b"RIFF" + b"\x00" * 16)
+    assert result.text == ""
+    assert result.winner_lang == ""
+    assert result.ta_confidence == 0.0
+    assert result.en_confidence == 0.0
+
+
 def test_long_audio_results_are_joined(monkeypatch):
     # Google splits long utterances into multiple results — the transcript
     # must join all of them, not just the first phrase.

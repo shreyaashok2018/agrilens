@@ -10,9 +10,11 @@ Uses Gemini with a targeted prompt:
   - Works for mixed Tamil + English text
 
 If Gemini is unavailable (network error, quota), falls back to regex-only
-de-identification for phone numbers (which are the highest-risk field).
-The failure is logged but never surfaces to the farmer — the raw transcript
-is stored with a flag indicating de-identification was incomplete.
+de-identification for phone numbers (which are the highest-risk field) and
+reports `fully_deidentified=False`. The failure is logged but never surfaces
+to the farmer. The caller (farmer_memory.store_transcript) discards any turn
+that isn't fully de-identified rather than storing the regex-only fallback
+text — the consent form promises only de-identified text is ever kept.
 """
 
 import logging

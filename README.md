@@ -14,7 +14,7 @@ pending). Live at [agrilens-498715.web.app](https://agrilens-498715.web.app).
 Farmer (phone browser or Android app, Tamil/English voice)
    │
    ▼
-Flutter app ── Firebase Auth (phone OTP) ── Firestore (profile, consent)
+Flutter app ── Firebase Auth (username/password) ── Firestore (profile, consent)
    │  POST /voice /text /tts /advisories   (Firebase ID token verified server-side)
    ▼
 Voicebot (FastAPI, Cloud Run)
@@ -25,8 +25,8 @@ Voicebot (FastAPI, Cloud Run)
    │     • get_weather_forecast → Open-Meteo live (5-day + farming implications)
    │     • get_market_price → official Agmarknet mandi prices (data.gov.in)
    │     • get_general_advice → curated TNAU/ICAR data (verified fallback)
-   ├── TTS: Edge neural Tamil voice (free) with Google Cloud TTS fallback
-   └── Research storage (GCS): voice-disguised audio + PII-stripped transcripts only
+   ├── TTS: Google Chirp3-HD neural voice (default, ~1s) with Gemini/Edge alternates
+   └── Research storage (GCS): PII-stripped transcripts only — no audio in any form
 
 Bulletin pipeline (independent services, 6-hourly via GitHub Actions):
    IMD Agrimet PDF → agromet_scraper → pdf_pipeline (Gemini parse) → GCS latest.json
@@ -49,11 +49,13 @@ auto-separated into `metrics/prod/` (field traffic) vs `metrics/demo/` (our
 testing). How to run and analyse:
 [services/eval/INSTRUCTIONS.md](services/eval/INSTRUCTIONS.md).
 
-**Privacy (DPDPA 2023).** Raw audio is never stored — recordings are
-voice-disguised (randomized spectral warp + pitch shift) before storage;
-transcripts are PII-stripped (regex + LLM redaction, flagged when
-incomplete). Farmers consent at sign-up and can erase everything (30-day
-deletion pipeline). Details in [CONTEXT.md](CONTEXT.md).
+**Privacy (DPDPA 2023).** No PII is collected at sign-up — accounts are a
+username + password only, with a randomly-generated farmer ID unrelated to
+either. Audio is never stored in any form (not even de-identified) — it
+exists only transiently during speech-to-text. Transcripts are PII-stripped
+(regex + LLM redaction, flagged when incomplete). Farmers consent at sign-up
+and can erase everything (30-day deletion pipeline). Details in
+[CONTEXT.md](CONTEXT.md).
 
 ## Repository layout
 

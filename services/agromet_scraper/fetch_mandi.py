@@ -1,11 +1,35 @@
 """
 AgriLens — Mandi price snapshot fetcher.
 
-data.gov.in (Agmarknet) blocks Google Cloud IPs AND tarpits the default
-python-requests user agent AND rate-limits aggressively (429). So this runs
-on GitHub Actions (every 6h), identifies as a browser, fetches Vellore's rows
-FIRST (the critical few dozen), then as much of Tamil Nadu as the quota
-allows, and snapshots to GCS:
+data.gov.in (Agmarknet) tarpits the default python-requests user agent, rate-limits
+aggressively (429), and — since mid-July 2026 — soft-blocked every scheduled run of
+this script on GitHub Actions (200 OK, zero records, no error; see
+[[mandi-price-data-source]] memory). 2026-08-07 investigation, from the
+`agrilens-fetcher` VM's static IP (35.208.55.113):
+  - Both `filters[state]=Tamil Nadu` and no filter at all succeeded repeatedly
+    (6/6 and 6/6) from THIS ip — the "state filter is the trigger" theory floated
+    earlier didn't hold up on a cleaner re-test. The much more likely explanation:
+    GitHub Actions' well-known runner IP ranges are specifically what's blocked
+    (a common anti-scraping pattern against CI platforms), not this VM's IP or
+    any particular query shape.
+  - Moving this script to run on the VM (cron, not GitHub Actions) is therefore
+    the actual fix. Dropping the server-side state filter and filtering for
+    Tamil Nadu locally (below) is kept anyway as cheap defense-in-depth, on the
+    off chance the block does return and is filter-sensitive after all.
+  - Separately discovered: this API resource hard-caps offset+limit pagination
+    at 10,000 total rows (`offset=10000` returns 0 regardless of the real
+    ~17-18k daily total) — see MAX_ALL_INDIA_PAGES. That makes the nationwide
+    fetch below inherently a partial slice, not exhaustive; Vellore's own rows
+    (fetched separately, completely) are unaffected.
+
+So this script:
+  1. Fetches Vellore rows via `filters[district]=Vellore` (no state filter) —
+     small, fast, essential; must never be lost.
+  2. Fetches up to 10,000 nationwide rows with NO filter, then filters for
+     Tamil Nadu locally in Python (partial-nationwide caveat above).
+
+Runs on the `agrilens-fetcher` VM's cron (NOT GitHub Actions — see the IP
+finding above), identifies as a browser, snapshots to GCS:
 
     gs://{GCS_BUCKET}/processed/mandi/tn_latest.json
     { "fetched_at": ..., "vellore": [...], "tn": [...], "tn_complete": bool }
@@ -27,9 +51,20 @@ from google.cloud import storage
 RESOURCE = "9ef84268-d588-465a-a308-a864a43d0070"
 GCS_BUCKET = os.environ.get("GCS_BUCKET", "agrilens-all")
 SNAPSHOT_BLOB = "processed/mandi/tn_latest.json"
-PAGE_SIZE = 100          # the API times out above ~150 rows per page
-PAGE_PAUSE_S = 1.5       # politeness delay — the free key rate-limits hard
-MAX_TN_PAGES = 80        # cap statewide crawl (~8000 rows) to stay in quota
+PAGE_SIZE = 100                # the API times out above ~150 rows per page
+PAGE_PAUSE_S = 1.5             # politeness delay — the free key rate-limits hard
+MAX_ALL_INDIA_PAGES = 100      # api.data.gov.in hard-caps offset+limit pagination at
+                               # 10,000 rows total (confirmed 2026-08-07: offset=10000
+                               # returns 0 records regardless of the real ~17-18k daily
+                               # total) — paging further than this is pointless. This
+                               # means the all-India→Tamil-Nadu-filter fetch below is
+                               # necessarily a PARTIAL slice of that day's nationwide
+                               # data, not exhaustive. Doesn't affect Vellore's own
+                               # rows (fetched separately, completely, below) — only
+                               # the secondary "no Vellore listing, here's other TN
+                               # markets" fallback, which may miss some TN rows that
+                               # happen to fall past position 10,000 in the API's
+                               # internal ordering.
 
 _HEADERS = {
     # data.gov.in tarpits the default python-requests UA — look like a browser
@@ -39,14 +74,17 @@ _HEADERS = {
 
 
 def _get_page(api_key: str, offset: int, extra_filters: dict) -> list[dict] | None:
-    """One page; retries with a long pause on 429. None = gave up."""
+    """One page; retries with a long pause on 429. None = gave up.
+
+    No `filters[state]` is ever added here — see module docstring for why.
+    Callers pass whatever narrower filter (or none) they need via extra_filters.
+    """
     for attempt in range(5):
         try:
             r = requests.get(
                 f"https://api.data.gov.in/resource/{RESOURCE}",
                 params={"api-key": api_key, "format": "json",
-                        "limit": PAGE_SIZE, "offset": offset,
-                        "filters[state]": "Tamil Nadu", **extra_filters},
+                        "limit": PAGE_SIZE, "offset": offset, **extra_filters},
                 headers=_HEADERS, timeout=45,
             )
             if r.status_code == 429:
@@ -86,9 +124,13 @@ def main() -> None:
         sys.exit("Could not fetch Vellore rows — keeping the previous snapshot")
     print(f"Vellore: {len(vellore)} rows")
 
-    # Then statewide, best-effort within quota.
-    tn, tn_complete = _fetch_all(api_key, {}, max_pages=MAX_TN_PAGES)
-    print(f"Tamil Nadu: {len(tn)} rows (complete={tn_complete})")
+    # Then the full nationwide feed (no server-side state filter — see module
+    # docstring), filtered down to Tamil Nadu locally in Python.
+    all_india, all_india_complete = _fetch_all(api_key, {}, max_pages=MAX_ALL_INDIA_PAGES)
+    tn = [r for r in all_india if r.get("state", "").strip().lower() == "tamil nadu"]
+    tn_complete = all_india_complete
+    print(f"All-India: {len(all_india)} rows (complete={all_india_complete}) "
+          f"→ Tamil Nadu: {len(tn)} rows")
 
     # data.gov.in soft-blocks some datacenter IPs by returning 200 with an
     # EMPTY record set (no error). Writing that would wipe a good snapshot, so

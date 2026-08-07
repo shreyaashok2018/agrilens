@@ -138,9 +138,10 @@ historical district yields (Season & Crop Report), daily weather history
 
 ## 7. ⚠️ Consent document — must match the app
 
-`AgriLens_Consent_Form_v2_DRAFT.docx` still needs the audio-storage wording
-updated to match the in-app consent sheet (voice-disguised audio IS stored;
-raw audio never). Do this before the TDU ethics submission.
+`AgriLens_Consent_Form_v2_DRAFT.docx` still needs updating to match the in-app consent sheet
+(2026-08 rewrite): no audio is stored in any form (not even de-identified) — voice is used for
+speech-to-text only, and only the resulting PII-stripped transcript is kept. Sign-up now collects
+a username + password only, no phone number or other PII. Do this before the TDU ethics submission.
 
 ---
 

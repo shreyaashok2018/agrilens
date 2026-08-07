@@ -19,6 +19,8 @@ import requests
 import functions_framework
 from google.cloud import storage
 
+from tls_workaround import CA_BUNDLE_WITH_PINNED_ROOT
+
 GCS_BUCKET     = os.environ.get("GCS_BUCKET", "agrilens-all")
 GCS_PDF_PREFIX = "agromet-pdfs/vellore"
 MANIFEST_BLOB  = "agromet-pdfs/manifest.json"
@@ -38,7 +40,9 @@ log = logging.getLogger("agromet_scraper")
 
 
 def scrape() -> dict:
-    resp = requests.get(BULLETIN_URL, headers=HEADERS, timeout=45)
+    # verify= pins an extra trusted root — see tls_workaround.py docstring.
+    resp = requests.get(BULLETIN_URL, headers=HEADERS, timeout=45,
+                        verify=CA_BUNDLE_WITH_PINNED_ROOT)
     resp.raise_for_status()
     if "pdf" not in resp.headers.get("Content-Type", "").lower():
         raise ValueError(f"Unexpected content type: {resp.headers.get('Content-Type')}")

@@ -1,0 +1,171 @@
+{
+  "parsed": {
+    "district": "Vellore",
+    "bulletin_no": "014/2026",
+    "bulletin_date": "2026-02-17",
+    "forecast_period": "18.02.2026-22.02.2026",
+    "livestock_advisories": [
+      {
+        "animal": "general",
+        "animal_ta": "பல்வேறு வகைகள்",
+        "priority": "medium",
+        "category": "management",
+        "action": "Avoid grazing in early morning",
+        "action_ta": "ஆரம்ப காலை மேய்ச்சலைத் தவிர்க்கவும்",
+        "reason": "Inclement weather",
+        "reason_ta": "கெட்ட வானிலை"
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பல்வேறு வகைகள்",
+        "priority": "medium",
+        "category": "nutrition",
+        "action": "Warm drinking water",
+        "action_ta": "சூடான குடிநீர்",
+        "reason": "Cold weather",
+        "reason_ta": "குளிர் வானிலை"
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பல்வேறு வகைகள்",
+        "priority": "medium",
+        "category": "nutrition",
+        "action": "Provide vitamins and minerals",
+        "action_ta": "வைட்டமின்கள் மற்றும் தாதுக்களை வழங்குங்கள்",
+        "reason": "Cold weather",
+        "reason_ta": "குளிர் வானிலை"
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பல்வேறு வகைகள்",
+        "priority": "medium",
+        "category": "management",
+        "action": "House pregnant animals separately",
+        "action_ta": "கருவுற்ற விலங்குகளை தனியாக வைத்திருங்கள்",
+        "reason": "Cold stress",
+        "reason_ta": "குளிர் அழுத்தம்"
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பல்வேறு வகைகள்",
+        "priority": "medium",
+        "category": "management",
+        "action": "Bed calf shed adequately",
+        "action_ta": "கன்று குடிலை போதுமான அளவு படுக்கை வைத்திருங்கள்",
+        "reason": "Cold stress",
+        "reason_ta": "குளிர் அழுத்தம்"
+      },
+      {
+        "animal": "rabbit",
+        "animal_ta": "முயல்",
+        "priority": "low",
+        "category": "breeding",
+        "action": "Allow mating",
+        "action_ta": "இனப்பெருக்கத்தை அனுமதிக்கவும்",
+        "reason": "Conducive environment",
+        "reason_ta": "ஏற்ற சூழல்"
+      },
+      {
+        "animal": "pig",
+        "animal_ta": "பன்றி",
+        "priority": "medium",
+        "category": "management",
+        "action": "Protect piglets from cold drafts",
+        "action_ta": "பன்றி குட்டிகளை குளிர் காற்றிலிருந்து பாதுகாத்துக் கொள்ளுங்கள்",
+        "reason": "Cold weather",
+        "reason_ta": "குளிர் வானிலை"
+      }
+    ],
+    "crop_advisories": [
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray carbosulfan 400 ml/ac",
+        "action_ta": "கார்போசல்பான் 400 மிலி/ஏக்கர் பிரயோகிக்கவும்",
+        "reason": "Leaf folder and stem borer infestation",
+        "reason_ta": "இலை மடிப்பு மற்றும் தண்டு பொறி தொற்று"
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray Chlorantraniliprole 18.5% 150 ml/ha",
+        "action_ta": "குளோரன்டிரானிலிப்ரோல் 18.5% 150 மிலி/ஹெக்டேர் பிரயோகிக்கவும்",
+        "reason": "Stem borer and leaf folder infestation",
+        "reason_ta": "தண்டு பொறி மற்றும் இலை மடிப்பு தொற்று"
+      },
+      {
+        "crop": "Groundnut",
+        "crop_ta": "வரகு",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Install pheromone trap 5 nos/ac",
+        "action_ta": "பெரோமோன் பொறி 5 எண்ணிக்கை/ஏக்கர் நிறுவவும்",
+        "reason": "Tobacco caterpillar infestation",
+        "reason_ta": "புகையிலை புழு தொற்று"
+      },
+      {
+        "crop": "Groundnut",
+        "crop_ta": "வரகு",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray flubendiamide 20 WG 120 gram/ac",
+        "action_ta": "புளுபெண்டியமைடு 20 டப்ளியூஜி 120 கிராம்/ஏக்கர் பிரயோகிக்கவும்",
+        "reason": "Tobacco caterpillar infestation",
+        "reason_ta": "புகையிலை புழு தொற்று"
+      },
+      {
+        "crop": "Blackgram",
+        "crop_ta": "கடலை",
+        "stage": "sowing",
+        "priority": "medium",
+        "category": "disease",
+        "action": "Treat seeds with Trichoderma viride",
+        "action_ta": "விதைகளை டிரைகோடெர்மா விரைடுடன் சிகிச்சை செய்யுங்கள்",
+        "reason": "Disease prevention",
+        "reason_ta": "நோய் தடுப்பு"
+      },
+      {
+        "crop": "Brinjal",
+        "crop_ta": "கத்திரிக்காய்",
+        "stage": "flowering",
+        "priority": "medium",
+        "category": "general",
+        "action": "Apply 1.5% foliar spray of PPFM",
+        "action_ta": "1.5% இலை மருந்து பிரயோகம்",
+        "reason": "Flower drop prevention",
+        "reason_ta": "பூ விழுத்தல் தடுப்பு"
+      },
+      {
+        "crop": "Banana",
+        "crop_ta": "வாழை",
+        "stage": null,
+        "priority": "high",
+        "category": "disease",
+        "action": "Spray carbendazim 1.0 g/l or propiconazole 1.0 ml/l",
+        "action_ta": "கார்பெண்டாசிம் 1.0 கிராம்/லி அல்லது புரோபிகோனசோல் 1.0 மிலி/லி பிரயோகிக்கவும்",
+        "reason": "Sigatoka leaf spot infection",
+        "reason_ta": "சிகடோகா இலை புள்ளி தொற்று"
+      },
+      {
+        "crop": "Banana",
+        "crop_ta": "வாழை",
+        "stage": null,
+        "priority": "high",
+        "category": "disease",
+        "action": "Apply Bacillus subtilis 1.0 kg/ha + Paecilomyceslilacinus 1.0 kg/ha",
+        "action_ta": "பசில்லஸ் சப்டிலிஸ் 1.0 கிலோ/ஹெக்டேர் + பேசிலோமைசெஸ்லிலசினஸ் 1.0 கிலோ/ஹெக்டேர் பிரயோகிக்கவும்",
+        "reason": "Panama wilt and nematode infection",
+        "reason_ta": "பனாமா வில்ட் மற்றும் நீமடோட் தொற்று"
+      }
+    ]
+  },
+  "error": null
+}

@@ -4,10 +4,19 @@ STT / LLM / TTS / GCS calls are monkeypatched — these tests exercise routing,
 validation, error paths, and response shapes.
 """
 
+from datetime import datetime, timedelta, timezone
+
 import pytest
 from fastapi.testclient import TestClient
 
 import main
+from stt import SttResult
+
+
+def _stt(text: str, winner_lang: str = "ta", ta: float = 0.9, en: float = 0.1):
+    """Build a fake transcribe_audio_detailed() return for tests."""
+    return lambda *a, **k: SttResult(text=text, winner_lang=winner_lang,
+                                     ta_confidence=ta, en_confidence=en)
 
 
 def _neutralise_side_effects(monkeypatch):
@@ -15,11 +24,9 @@ def _neutralise_side_effects(monkeypatch):
     monkeypatch.setattr(main, "format_for_prompt", lambda ctx: "")
     monkeypatch.setattr(main, "generate_response",
                         lambda q, s, farmer_context="", language="ta": f"பதில்: {q}")
-    monkeypatch.setattr(main, "deidentify_audio", lambda b: (b"", False))
-    monkeypatch.setattr(main, "store_audio", lambda *a, **k: None)
     monkeypatch.setattr(main, "store_transcript", lambda *a, **k: None)
     monkeypatch.setattr(main, "extract_and_store_facts", lambda *a, **k: None)
-    monkeypatch.setattr(main, "_background_audio_pipeline", lambda *a, **k: None)
+    monkeypatch.setattr(main, "_background_text_pipeline", lambda *a, **k: None)
     # Prefetch would hit weather + GCS — endpoints under test just need a string
     monkeypatch.setattr(main, "build_prefetch_context", lambda crops, livestock: "")
     monkeypatch.setattr(main, "invalidate_farmer_cache", lambda fid, env=None: None)
@@ -28,6 +35,9 @@ def _neutralise_side_effects(monkeypatch):
     monkeypatch.setattr(main, "record_metrics",
                         lambda kind, **kw: recorded.append({"kind": kind, **kw}))
     main._test_recorded_metrics = recorded  # accessible to individual tests
+    # Translation needs Gemini — identity by default; tests override to
+    # exercise the translated path.
+    monkeypatch.setattr(main, "maybe_translate", lambda text, lang: (text, False))
 
 
 @pytest.fixture
@@ -88,7 +98,7 @@ def test_voice_empty_audio_rejected(client):
 
 
 def test_voice_success_path(client, monkeypatch):
-    monkeypatch.setattr(main, "transcribe_audio", lambda *a, **k: "நெல் எப்படி?")
+    monkeypatch.setattr(main, "transcribe_audio_detailed", _stt("நெல் எப்படி?"))
     r = _post_voice(client)
     body = r.json()
     assert body["stt_error"] is False
@@ -97,7 +107,7 @@ def test_voice_success_path(client, monkeypatch):
 
 
 def test_voice_stt_failure_returns_tamil_error(client, monkeypatch):
-    monkeypatch.setattr(main, "transcribe_audio", lambda *a, **k: "")
+    monkeypatch.setattr(main, "transcribe_audio_detailed", _stt("", winner_lang=""))
     r = _post_voice(client, language="ta")
     body = r.json()
     assert body["stt_error"] is True
@@ -105,13 +115,13 @@ def test_voice_stt_failure_returns_tamil_error(client, monkeypatch):
 
 
 def test_voice_stt_failure_returns_english_error_for_en(client, monkeypatch):
-    monkeypatch.setattr(main, "transcribe_audio", lambda *a, **k: "")
+    monkeypatch.setattr(main, "transcribe_audio_detailed", _stt("", winner_lang=""))
     r = _post_voice(client, language="en")
     assert "Sorry" in r.json()["response"]
 
 
 def test_voice_preserves_client_session_id(client, monkeypatch):
-    monkeypatch.setattr(main, "transcribe_audio", lambda *a, **k: "வணக்கம்")
+    monkeypatch.setattr(main, "transcribe_audio_detailed", _stt("வணக்கம்"))
     r = _post_voice(client, session_id="abc-123")
     assert r.json()["session_id"] == "abc-123"
 
@@ -119,7 +129,7 @@ def test_voice_preserves_client_session_id(client, monkeypatch):
 def test_voice_returns_session_header(client, monkeypatch):
     # Regression test for the session-continuity bug: the header is how the
     # Flutter app learns the session id, so it MUST be set on every response.
-    monkeypatch.setattr(main, "transcribe_audio", lambda *a, **k: "வணக்கம்")
+    monkeypatch.setattr(main, "transcribe_audio_detailed", _stt("வணக்கம்"))
     r = _post_voice(client)
     assert "x-session-id" in r.headers
 
@@ -127,6 +137,84 @@ def test_voice_returns_session_header(client, monkeypatch):
 def test_text_returns_session_header(client):
     r = client.post("/text", json={"query": "hi"})
     assert r.headers["x-session-id"] == r.json()["session_id"]
+
+
+# ── Session continuity across a cold start (recent_turns seeding) ────────────
+
+def _capture_history(monkeypatch):
+    """Replaces generate_response with one that records session.history as
+    the LLM would have seen it, instead of actually calling an LLM."""
+    seen: dict = {}
+    def _fake(q, s, farmer_context="", language="ta"):
+        seen["history"] = list(s.history)
+        return f"பதில்: {q}"
+    monkeypatch.setattr(main, "generate_response", _fake)
+    return seen
+
+
+def test_voice_seeds_session_from_recent_turns_after_cold_start(client, monkeypatch):
+    # Simulates a Cloud Run cold start: the in-memory SessionStore has
+    # nothing for this session_id (fresh SessionStore, like a new instance),
+    # but the farmer's persisted recent_turns should recover continuity.
+    from session import SessionStore
+    monkeypatch.setattr(main, "store", SessionStore())
+    now = datetime.now(timezone.utc).isoformat()
+    monkeypatch.setattr(main, "load_context", lambda fid, env=None: {
+        "profile": {}, "snippets": [],
+        "recent_turns": [
+            {"role": "user",  "text": "நெல் எப்படி இருக்கு?", "ts": now},
+            {"role": "model", "text": "நெல் நன்றாக இருக்கு",   "ts": now},
+        ],
+    })
+    seen = _capture_history(monkeypatch)
+    monkeypatch.setattr(main, "transcribe_audio_detailed", _stt("இன்னும் என்ன செய்யணும்?"))
+
+    r = _post_voice(client, session_id="cold-start-recovery")
+    assert r.status_code == 200
+    assert len(seen["history"]) == 2
+    assert seen["history"][0]["parts"][0]["text"] == "நெல் எப்படி இருக்கு?"
+
+
+def test_voice_does_not_seed_stale_recent_turns(client, monkeypatch):
+    # Turns older than the continuity window must NOT be resurrected — after
+    # a long gap, a clean session is the correct behaviour. 5h is clearly
+    # outside RECENT_TURNS_MAX_AGE_HOURS (1h + 1h quantization buffer = 2h) —
+    # not a boundary value, so this can't flake on execution timing.
+    from session import SessionStore
+    monkeypatch.setattr(main, "store", SessionStore())
+    stale = (datetime.now(timezone.utc) - timedelta(hours=5)).isoformat()
+    monkeypatch.setattr(main, "load_context", lambda fid, env=None: {
+        "profile": {}, "snippets": [],
+        "recent_turns": [{"role": "user",  "text": "old topic", "ts": stale},
+                          {"role": "model", "text": "old reply", "ts": stale}],
+    })
+    seen = _capture_history(monkeypatch)
+    monkeypatch.setattr(main, "transcribe_audio_detailed", _stt("hi"))
+
+    _post_voice(client, session_id="stale-recovery-attempt")
+    assert seen["history"] == []
+
+
+def test_voice_live_session_history_is_never_overwritten_by_recent_turns(client, monkeypatch):
+    # A session that's still alive in memory (normal continuation, no cold
+    # start) must keep using its own history — recent_turns must never
+    # clobber a live, non-empty in-memory session.
+    from session import SessionStore
+    fresh_store = SessionStore()
+    monkeypatch.setattr(main, "store", fresh_store)
+    live = fresh_store.get_or_create("still-live-session")
+    live.history = [{"role": "user", "parts": [{"text": "LIVE Q"}]},
+                     {"role": "model", "parts": [{"text": "LIVE A"}]}]
+    monkeypatch.setattr(main, "load_context", lambda fid, env=None: {
+        "profile": {}, "snippets": [],
+        "recent_turns": [{"role": "user", "text": "SHOULD NOT APPEAR",
+                          "ts": datetime.now(timezone.utc).isoformat()}],
+    })
+    seen = _capture_history(monkeypatch)
+    monkeypatch.setattr(main, "transcribe_audio_detailed", _stt("hi"))
+
+    _post_voice(client, session_id="still-live-session")
+    assert seen["history"][0]["parts"][0]["text"] == "LIVE Q"
 
 
 # ── Authentication ────────────────────────────────────────────────────────────
@@ -237,7 +325,7 @@ def test_text_turn_recorded_to_metrics_log(client):
 
 
 def test_voice_turn_recorded_with_stage_timings(client, monkeypatch):
-    monkeypatch.setattr(main, "transcribe_audio", lambda *a, **k: "வணக்கம்")
+    monkeypatch.setattr(main, "transcribe_audio_detailed", _stt("வணக்கம்"))
     r = _post_voice(client)
     assert r.json()["timings_ms"]["stt_ms"] >= 0
     rec = main._test_recorded_metrics[-1]
@@ -245,11 +333,38 @@ def test_voice_turn_recorded_with_stage_timings(client, monkeypatch):
     assert {"stt_ms", "llm_ms", "total_ms"} <= set(rec)
 
 
+def test_voice_turn_records_stt_winner_and_confidences(client, monkeypatch):
+    # New: which language pass won + both confidences, so the paper can
+    # quantify how often farmers code-switch relative to their app language.
+    monkeypatch.setattr(main, "transcribe_audio_detailed",
+                        _stt("what to do", winner_lang="en", ta=0.4, en=0.95))
+    _post_voice(client, language="ta")
+    rec = main._test_recorded_metrics[-1]
+    assert rec["stt_winner_lang"] == "en"
+    assert rec["stt_ta_confidence"] == 0.4
+    assert rec["stt_en_confidence"] == 0.95
+
+
 def test_stt_failure_is_recorded(client, monkeypatch):
-    monkeypatch.setattr(main, "transcribe_audio", lambda *a, **k: "")
+    monkeypatch.setattr(main, "transcribe_audio_detailed", _stt("", winner_lang=""))
     _post_voice(client)
     rec = main._test_recorded_metrics[-1]
     assert rec["stt_failed"] is True
+    assert rec["stt_winner_lang"] == ""
+
+
+def test_stt_failure_metrics_respect_demo_routing(client, monkeypatch):
+    # Regression: this call site was missing force_demo=auth.is_demo, so every
+    # STT-failure metric from a demo/team-tester account was silently written
+    # to metrics/prod/ instead of metrics/demo/ (Cloud Run always sets
+    # K_SERVICE, so APP_ENV defaults to "prod" wherever force_demo isn't
+    # explicitly passed) — contaminating real farmer data with test noise.
+    # `client` authenticates as a usernameless uid, which AuthContext.is_demo
+    # treats as demo, so force_demo must come through as True here.
+    monkeypatch.setattr(main, "transcribe_audio_detailed", _stt("", winner_lang=""))
+    _post_voice(client)
+    rec = main._test_recorded_metrics[-1]
+    assert rec["force_demo"] is True
 
 
 def test_responses_report_active_model(client, monkeypatch):
@@ -266,18 +381,36 @@ def test_profile_update_calls_upsert(client, monkeypatch):
     monkeypatch.setattr(main, "upsert_profile",
                         lambda fid, **kw: calls.update({"fid": fid, **kw}))
     r = client.post("/profile", json={
-        "farmer_id": "f1", "name": "Murugan", "crops_sown": ["rice"],
+        "farmer_id": "f1", "taluk": "Vellore", "crops_sown": ["rice"],
     })
     assert r.status_code == 200
     # env is threaded through so profile data lands in the right GCS tree
-    assert calls == {"fid": "f1", "env": "demo", "name": "Murugan",
+    assert calls == {"fid": "f1", "env": "demo", "taluk": "Vellore",
                      "crops_sown": ["rice"]}
-    assert set(r.json()["updated_fields"]) == {"name", "crops_sown"}
+    assert set(r.json()["updated_fields"]) == {"taluk", "crops_sown"}
 
 
 def test_profile_no_fields_rejected(client):
     r = client.post("/profile", json={"farmer_id": "f1"})
     assert r.status_code == 400
+
+
+def test_profile_name_and_village_never_reach_backend(client, monkeypatch):
+    # 2026-08: ProfileUpdate no longer has name/village fields at all — an
+    # app build that still sends them (old cache, in-flight update) must not
+    # leak them through. Pydantic silently drops unknown fields, so they
+    # should never appear in what's passed to upsert_profile.
+    calls = {}
+    monkeypatch.setattr(main, "upsert_profile",
+                        lambda fid, **kw: calls.update({"fid": fid, **kw}))
+    r = client.post("/profile", json={
+        "farmer_id": "f1", "name": "Murugan", "village": "Katpadi",
+        "crops_sown": ["rice"],
+    })
+    assert r.status_code == 200
+    assert "name" not in calls
+    assert "village" not in calls
+    assert calls["crops_sown"] == ["rice"]
 
 
 # ── /advisories ───────────────────────────────────────────────────────────────
@@ -347,12 +480,14 @@ def test_delete_gcs_failure_still_returns_ok(client, monkeypatch):
     assert r.json()["blobs_moved"] == 0
 
 
-def test_team_phone_metrics_routed_to_demo(monkeypatch):
-    # A team tester (phone in DEMO_PHONE_NUMBERS) hitting PRODUCTION must have
+def test_team_username_metrics_routed_to_demo(monkeypatch):
+    # A team tester (username in DEMO_USERNAMES) hitting PRODUCTION must have
     # their metrics forced to the demo bucket — field data stays farmers-only.
+    import metrics_log
+    monkeypatch.setattr(metrics_log, "DEMO_USERNAMES", {"shreya"})
     _neutralise_side_effects(monkeypatch)
     main.app.dependency_overrides[main.verify_uid] = \
-        lambda: main.AuthContext(uid="f1", phone="+919999900001")
+        lambda: main.AuthContext(uid="f1", username="shreya")
     try:
         c = TestClient(main.app)
         c.post("/text", json={"query": "hi"})
@@ -362,10 +497,12 @@ def test_team_phone_metrics_routed_to_demo(monkeypatch):
     assert rec["force_demo"] is True
 
 
-def test_farmer_phone_metrics_stay_prod(monkeypatch):
+def test_farmer_username_metrics_stay_prod(monkeypatch):
+    import metrics_log
+    monkeypatch.setattr(metrics_log, "DEMO_USERNAMES", {"shreya"})
     _neutralise_side_effects(monkeypatch)
     main.app.dependency_overrides[main.verify_uid] = \
-        lambda: main.AuthContext(uid="f1", phone="+919812345678")
+        lambda: main.AuthContext(uid="f1", username="some_farmer")
     try:
         c = TestClient(main.app)
         c.post("/text", json={"query": "hi"})
@@ -406,3 +543,28 @@ def test_app_events_batch_capped(client, monkeypatch):
 def test_app_events_require_auth(unauthenticated_client):
     r = unauthenticated_client.post("/app_events", json={"events": []})
     assert r.status_code == 401
+
+
+def test_tts_translates_on_language_mismatch(client, monkeypatch):
+    # Tamil bubble replayed with the toggle on English → backend translates,
+    # speaks the translation, and reports it in X-Spoken-Text (base64).
+    import base64
+    monkeypatch.setattr(main, "maybe_translate",
+                        lambda text, lang: ("Water your paddy field today.", True))
+    spoken = {}
+    monkeypatch.setattr(main, "synthesize_speech",
+                        lambda t, language="ta": spoken.update(text=t) or
+                        (b"WAVDATA", "audio/wav", "gemini"))
+    r = client.post("/tts", json={"text": "நெல் வயலுக்கு தண்ணீர்", "language": "en"})
+    assert r.status_code == 200
+    assert spoken["text"] == "Water your paddy field today."   # speaks the translation
+    decoded = base64.b64decode(r.headers["x-spoken-text"]).decode("utf-8")
+    assert decoded == "Water your paddy field today."
+    assert main._test_recorded_metrics[-1]["translated"] is True
+
+
+def test_tts_no_header_when_not_translated(client, monkeypatch):
+    monkeypatch.setattr(main, "synthesize_speech",
+                        lambda t, language="ta": (b"WAV", "audio/wav", "gemini"))
+    r = client.post("/tts", json={"text": "வணக்கம்", "language": "ta"})
+    assert "x-spoken-text" not in r.headers

@@ -8,8 +8,23 @@ class ProfileService {
   static const _col = 'farmers';
 
   /// Load a farmer's profile. Returns null if they haven't completed onboarding.
+  ///
+  /// A "missing or incomplete" first read is double-checked against the
+  /// server: right after sign-in the local view can be a latency-compensated
+  /// partial doc (the consent-timestamp merge write applied before the real
+  /// doc has been fetched) or a stale cache — routing an existing farmer to
+  /// onboarding on that basis would let their next save clobber the real
+  /// profile. Onboarding is only ever entered on server-confirmed absence;
+  /// if the server is unreachable this throws and AuthGate shows the retry
+  /// screen instead.
   static Future<FarmerProfile?> load(String uid) async {
-    final doc = await _db.collection(_col).doc(uid).get();
+    var doc = await _db.collection(_col).doc(uid).get();
+    if (doc.data()?['profile_complete'] != true) {
+      doc = await _db
+          .collection(_col)
+          .doc(uid)
+          .get(const GetOptions(source: Source.server));
+    }
     if (!doc.exists || doc.data() == null) return null;
     return FarmerProfile.fromFirestore(uid, doc.data()!);
   }

@@ -1,0 +1,191 @@
+{
+  "parsed": {
+    "district": "Vellore",
+    "bulletin_no": "023/2026",
+    "bulletin_date": "2026-03-20",
+    "forecast_period": "2026-03-21-2026-03-25",
+    "livestock_advisories": [
+      {
+        "animal": "general",
+        "animal_ta": "பல்வேறு வகையான விலங்குகள்",
+        "priority": "medium",
+        "category": "hygiene",
+        "action": "Give medicated bath",
+        "action_ta": "மருந்து கலந்த குளியல் அளிக்க",
+        "reason": "Ectoparasite infestation",
+        "reason_ta": "வெளிப்புற ஒட்டுண்ணிகள்"
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பல்வேறு வகையான விலங்குகள்",
+        "priority": "low",
+        "category": "management",
+        "action": "Preserve surplus fodder",
+        "action_ta": "மிகுதியான தீவனத்தை பாதுகாக்க",
+        "reason": "Summer feeding",
+        "reason_ta": "கோடை உணவு"
+      },
+      {
+        "animal": "cattle",
+        "animal_ta": "பசு",
+        "priority": "medium",
+        "category": "nutrition",
+        "action": "Supplement with mineral mixture",
+        "action_ta": "தாது கலவையுடன் சேர்க்க",
+        "reason": "Enhance milk production",
+        "reason_ta": "பால் உற்பத்தியை மேம்படுத்த"
+      },
+      {
+        "animal": "small_ruminants",
+        "animal_ta": "சிறிய மான்கள்",
+        "priority": "high",
+        "category": "disease",
+        "action": "Deworm immediately",
+        "action_ta": "உடனே பூச்சிகளை அகற்ற",
+        "reason": "Jowl edema condition",
+        "reason_ta": "ஜோல் வீக்கம்"
+      },
+      {
+        "animal": "small_ruminants",
+        "animal_ta": "சிறிய மான்கள்",
+        "priority": "medium",
+        "category": "nutrition",
+        "action": "Supplement with leguminous fodder",
+        "action_ta": "பட்டைகள் கொண்ட தீவனத்துடன் சேர்க்க",
+        "reason": "Mating",
+        "reason_ta": "இனப்பெருக்கம்"
+      },
+      {
+        "animal": "rabbit",
+        "animal_ta": "முயல்",
+        "priority": "high",
+        "category": "disease",
+        "action": "Isolate and treat scabies",
+        "action_ta": "சபீஸை தனிமைப்படுத்தி சிகிச்சை அளிக்க",
+        "reason": "Scabies infestation",
+        "reason_ta": "சபீஸ் தொற்று"
+      },
+      {
+        "animal": "pig",
+        "animal_ta": "பன்றி",
+        "priority": "medium",
+        "category": "management",
+        "action": "Provide proper ventilation",
+        "action_ta": "போதுமான காற்றோட்டம் அளிக்க",
+        "reason": "Methane and ammonia accumulation",
+        "reason_ta": "மீத்தேன் மற்றும் அமோனியா குவிப்பு"
+      },
+      {
+        "animal": "poultry",
+        "animal_ta": "கோழி",
+        "priority": "medium",
+        "category": "hygiene",
+        "action": "Provide wholesome water",
+        "action_ta": "நல்ல நீர் அளிக்க",
+        "reason": "Clean drinking water",
+        "reason_ta": "சுத்தமான குடிநீர்"
+      },
+      {
+        "animal": "cattle",
+        "animal_ta": "பசு",
+        "priority": "low",
+        "category": "management",
+        "action": "Plant trees around shed",
+        "action_ta": "கொட்டிலின் சுற்றுப்புறத்தில் மரங்களை நட",
+        "reason": "Heat stress",
+        "reason_ta": "வெப்ப அழுத்தம்"
+      }
+    ],
+    "crop_advisories": [
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray chlorantraniliprole",
+        "action_ta": "குளோரன்ட்ரானிலிப்ரோல் அடிக்க",
+        "reason": "Leaf folder infestation",
+        "reason_ta": "இலை பையை தாக்கும் பூச்சி"
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray thiamethoxam",
+        "action_ta": "தியாமெத்தோக்சம் அடிக்க",
+        "reason": "Thrips infestation",
+        "reason_ta": "திரிப்ஸ் தொற்று"
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray carbosulfan",
+        "action_ta": "கார்போசல்பான் அடிக்க",
+        "reason": "Leaf folder and stem borer infestation",
+        "reason_ta": "இலை பை மற்றும் தண்டு பூச்சி தொற்று"
+      },
+      {
+        "crop": "Groundnut",
+        "crop_ta": "வரகு",
+        "stage": null,
+        "priority": "medium",
+        "category": "disease",
+        "action": "Spray Carbendazim",
+        "action_ta": "கார்பென்டாசிம் அடிக்க",
+        "reason": "Early leaf spot infestation",
+        "reason_ta": "ஆரம்ப இலை புள்ளி தொற்று"
+      },
+      {
+        "crop": "Banana",
+        "crop_ta": "வாழை",
+        "stage": null,
+        "priority": "medium",
+        "category": "disease",
+        "action": "Apply Bacillus subtilis",
+        "action_ta": "பசிலஸ் சப்டிலிஸ் பயன்படுத்த",
+        "reason": "Wilt control",
+        "reason_ta": "வாட்டம் கட்டுப்பாடு"
+      },
+      {
+        "crop": "Banana",
+        "crop_ta": "வாழை",
+        "stage": null,
+        "priority": "low",
+        "category": "nutrition",
+        "action": "Spray micronutrient",
+        "action_ta": "நுண்ணிய ஊட்டச்சத்து அடிக்க",
+        "reason": "Micro nutrient deficiency",
+        "reason_ta": "நுண்ணிய ஊட்டச்சத்து குறைபாடு"
+      },
+      {
+        "crop": "Coconut",
+        "crop_ta": "தென்னை",
+        "stage": null,
+        "priority": "low",
+        "category": "management",
+        "action": "Apply mulch",
+        "action_ta": "மண் மேலாண்மை செய்ய",
+        "reason": "Soil moisture conservation",
+        "reason_ta": "மண் ஈரப்பதம் பாதுகாப்பு"
+      },
+      {
+        "crop": "Coconut",
+        "crop_ta": "தென்னை",
+        "stage": null,
+        "priority": "medium",
+        "category": "pest",
+        "action": "Install yellow sticky traps",
+        "action_ta": "மஞ்சள் ஒட்டும் பொறிகளை நிறுவ",
+        "reason": "Whitefly control",
+        "reason_ta": "வெள்ளைப்புழு கட்டுப்பாடு"
+      }
+    ]
+  },
+  "error": null
+}

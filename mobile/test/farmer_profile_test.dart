@@ -42,7 +42,6 @@ void main() {
       final p = FarmerProfile(
         uid: 'u1',
         name: 'Murugan',
-        village: 'Katpadi',
         taluk: 'Vellore',
         farmSizeAcres: 2.5,
         soilTypes: ['red', 'sandy_loam'],
@@ -56,8 +55,12 @@ void main() {
       expect(json['soil_type'], ['red', 'sandy_loam']);
       expect(json['crops_sown'], ['rice', 'custom:Ragi']);
       expect(json['livestock'], ['goat']);
-      expect(json['village'], 'Katpadi');
       expect(json['taluk'], 'Vellore');
+    });
+
+    test('never sends name — stays in Firestore only (2026-08)', () {
+      final p = FarmerProfile(uid: 'u1', name: 'Murugan', primaryCrops: ['rice']);
+      expect(p.toApiJson().containsKey('name'), isFalse);
     });
   });
 

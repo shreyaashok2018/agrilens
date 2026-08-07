@@ -98,8 +98,10 @@ class ApiService {
 
   // ── TTS ────────────────────────────────────────────────────────────────────
 
-  /// TTS audio + its mime type — the backend serves WAV from IndicTTS or
-  /// MP3 from Google depending on the configured engine.
+  /// TTS audio + mime type. If the requested language didn't match the
+  /// text's language (toggle changed since the message was written), the
+  /// backend translates before speaking and returns the spoken text in the
+  /// X-Spoken-Text header (base64) so the bubble can update to match.
   Future<TtsAudio> fetchTts(String text, {String language = 'ta'}) async {
     final uri     = Uri.parse('$_voicebotUrl/tts');
     final headers = await _authHeaders();
@@ -115,16 +117,27 @@ class ApiService {
     }
     final mime =
         response.headers['content-type']?.split(';').first ?? 'audio/mpeg';
-    return TtsAudio(response.bodyBytes, mime);
+    String? spokenText;
+    final encoded = response.headers['x-spoken-text'];
+    if (encoded != null && encoded.isNotEmpty) {
+      try {
+        spokenText = utf8.decode(base64.decode(encoded));
+      } catch (_) {}
+    }
+    return TtsAudio(response.bodyBytes, mime, spokenText: spokenText);
   }
 
   // ── Advisories tab ─────────────────────────────────────────────────────────
 
   /// Fetch the Advisories tab bundle in one call:
-  /// {weather: {...}, bulletin: {...}, contacts: {...}}.
-  /// Server caches everything for 5–10 min, so this is cheap to refresh.
-  Future<Map<String, dynamic>> fetchAdvisories() async {
-    final uri     = Uri.parse('$_voicebotUrl/advisories');
+  /// {weather: {...}, market_prices: [...], bulletin: {...}, contacts: {...}}.
+  /// Pass the farmer's current [crops] so market prices reflect profile edits
+  /// immediately (the server's stored profile is behind a cache + sync delay).
+  Future<Map<String, dynamic>> fetchAdvisories({List<String>? crops}) async {
+    final uri = Uri.parse('$_voicebotUrl/advisories').replace(
+      queryParameters:
+          crops != null ? {'crops': crops.join(',')} : null,
+    );
     final headers = await _authHeaders();
 
     final response = await http.get(uri, headers: headers);
@@ -190,8 +203,9 @@ class ApiService {
 /// TTS payload: raw audio plus the mime type the player needs.
 class TtsAudio {
   final Uint8List bytes;
-  final String mime; // 'audio/mpeg' (Google) or 'audio/wav' (IndicTTS)
-  TtsAudio(this.bytes, this.mime);
+  final String mime;          // 'audio/wav' (Gemini) or 'audio/mpeg'
+  final String? spokenText;   // set when the backend translated before speaking
+  TtsAudio(this.bytes, this.mime, {this.spokenText});
 }
 
 // ── Response model ─────────────────────────────────────────────────────────────

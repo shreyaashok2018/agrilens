@@ -6,8 +6,14 @@ class FarmerProfile {
   final String uid;
 
   // Personal / location
+  // name: Firestore + on-device only — see toApiJson(). Required at
+  // onboarding (hasBasicInfo below) so the app can greet the farmer, but the
+  // voicebot backend never receives it and never uses it to personalize a
+  // reply (2026-08 — see CONTEXT.md bug #16).
   String? name;
-  String? village;
+  // village: removed entirely (2026-08) — collected nowhere, stored nowhere.
+  // Taluk + district (fixed "Vellore" for this pilot) are coarse enough to
+  // stay non-identifying while still giving useful advisory context.
   String? taluk;
 
   // Farm details
@@ -29,7 +35,6 @@ class FarmerProfile {
   FarmerProfile({
     required this.uid,
     this.name,
-    this.village,
     this.taluk,
     this.farmSizeAcres,
     List<String>? soilTypes,
@@ -64,7 +69,6 @@ class FarmerProfile {
     return FarmerProfile(
       uid:              uid,
       name:             data['name']             as String?,
-      village:          data['village']           as String?,
       taluk:            data['taluk']             as String?,
       farmSizeAcres:    (data['farm_size_acres']  as num?)?.toDouble(),
       soilTypes:        _soilList(data['soil_type']),
@@ -79,7 +83,9 @@ class FarmerProfile {
   Map<String, dynamic> toFirestore() {
     final map = <String, dynamic>{
       'name':              name,
-      'village':           village,
+      // Actively scrub any village value a profile saved before 2026-08
+      // might still carry — this is a "delete", not merely "stop sending".
+      'village':           FieldValue.delete(),
       'taluk':             taluk,
       'farm_size_acres':   farmSizeAcres,
       'soil_type':         soilTypes,
@@ -94,11 +100,13 @@ class FarmerProfile {
   }
 
   // ── Voicebot API serialization ────────────────────────────────────────────
+  // name is deliberately NOT sent here (2026-08) — it stays in Firestore
+  // only. The backend no longer personalizes replies with it, so there's
+  // nothing for it to leak into stored transcripts/snippets. village was
+  // dropped from the model entirely, so there's nothing to send for it either.
 
   Map<String, dynamic> toApiJson() => {
     'farmer_id':                          uid,
-    if (name != null)                     'name':              name,
-    if (village != null)                  'village':           village,
     if (taluk != null)                    'taluk':             taluk,
     if (farmSizeAcres != null)            'farm_size_acres':   farmSizeAcres,
     if (soilTypes.isNotEmpty)             'soil_type':         soilTypes,

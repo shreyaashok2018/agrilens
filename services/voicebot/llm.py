@@ -31,6 +31,7 @@ from data_sources import (
     get_livestock_advisory,
     get_market_price,
     get_weather_forecast,
+    get_weather_warning,
     get_crop_prediction,
 )
 from model_registry import (
@@ -79,6 +80,10 @@ RULES:
 8. End with a short follow-up offer when relevant.
 9. If weather data shows high humidity (≥80%) or expected rain, proactively warn \
    about relevant diseases (blast for rice, leaf spot for groundnut, etc.).
+10. If WEATHER WARNINGS is present in PRE-LOADED DATA (an official IMD alert), \
+   mention it naturally near the start of your reply, even if the farmer didn't \
+   ask about weather — this is safety information. Never invent a warning \
+   yourself; only relay what the data says.
 """
 
 
@@ -146,6 +151,22 @@ _TOOL_DECLARATIONS = [
             "Open-Meteo) with farming implications. Call when the farmer asks about "
             "rain, temperature, or spray/irrigation timing and the data is not "
             "already in PRE-LOADED DATA."
+        ),
+        parameters=types.Schema(
+            type=types.Type.OBJECT,
+            properties={},
+        ),
+    ),
+    types.FunctionDeclaration(
+        name="get_weather_warning",
+        description=(
+            "Fetch official IMD (India Meteorological Department) weather warnings "
+            "for the next 5 days, rainfall vs the seasonal normal, and a short-term "
+            "(~3h) nowcast for Vellore district. Call when the farmer asks about "
+            "storms, heavy rain, heat wave, or any official weather warning/alert, "
+            "or whenever WEATHER WARNINGS is not already present in PRE-LOADED DATA "
+            "and the farmer's question could be safety-relevant. Do not invent a "
+            "warning that isn't returned by this tool."
         ),
         parameters=types.Schema(
             type=types.Type.OBJECT,
@@ -230,6 +251,7 @@ _DISPATCH = {
     "get_crop_advisory":      lambda **kw: get_crop_advisory(kw.get("crop_name", "")),
     "get_livestock_advisory": lambda **kw: get_livestock_advisory(kw.get("animal_type", "all")),
     "get_weather_forecast":   lambda **kw: get_weather_forecast(),
+    "get_weather_warning":    lambda **kw: get_weather_warning(),
     "get_crop_prediction":    lambda **kw: get_crop_prediction(kw.get("crop_name", "")),
     "get_general_advice":     lambda **kw: get_general_advice(kw.get("topic", "")),
     "get_market_price":       lambda **kw: get_market_price(kw.get("commodity", "")),
@@ -275,6 +297,14 @@ _OPENAI_TOOLS = [
         "name": "get_weather_forecast",
         "description": "Live Vellore weather: current + 5-day forecast with farming "
                        "implications. Call for rain/temperature/spray-timing questions.",
+        "parameters": {"type": "object", "properties": {}},
+    }},
+    {"type": "function", "function": {
+        "name": "get_weather_warning",
+        "description": "Official IMD 5-day weather warnings, rainfall vs seasonal "
+                       "normal, and ~3h nowcast for Vellore. Call for storm/heavy "
+                       "rain/heat-wave/official-alert questions. Never invent a "
+                       "warning not returned by this tool.",
         "parameters": {"type": "object", "properties": {}},
     }},
     {"type": "function", "function": {

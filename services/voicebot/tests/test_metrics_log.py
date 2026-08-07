@@ -123,10 +123,12 @@ def test_force_demo_overrides_prod_env(monkeypatch):
     assert json.loads(store[paths[0]]["content"])["env"] == "demo"
 
 
-def test_demo_phone_matching():
-    assert metrics_log.is_demo_phone("+919999900001")   # firebase test number
-    assert not metrics_log.is_demo_phone("+919812345678")
-    assert not metrics_log.is_demo_phone("")
+def test_demo_username_matching(monkeypatch):
+    monkeypatch.setattr(metrics_log, "DEMO_USERNAMES", {"shreya", "teammate1"})
+    assert metrics_log.is_demo_username("shreya")
+    assert metrics_log.is_demo_username("SHREYA")   # case-insensitive
+    assert not metrics_log.is_demo_username("some_farmer")
+    assert not metrics_log.is_demo_username("")
 
 
 def test_gcs_failure_falls_back_to_local_file(monkeypatch):

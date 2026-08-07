@@ -41,18 +41,19 @@ APP_ENV = os.environ.get(
     "APP_ENV", "prod" if os.environ.get("K_SERVICE") else "demo"
 )
 
-# Team testers' phone numbers (E.164, comma-separated). Their traffic is
-# recorded under metrics/demo/ even on the production server, so field-day
-# farmer data never mixes with our own testing/videos. The Firebase test
-# number is always treated as demo.
-DEMO_PHONE_NUMBERS = {
-    p.strip() for p in os.environ.get("DEMO_PHONE_NUMBERS", "").split(",") if p.strip()
-} | {"+919999900001"}
+# Team testers' usernames (comma-separated). Their traffic is recorded under
+# metrics/demo/ even on the production server, so field-day farmer data never
+# mixes with our own testing. Farmer accounts use Firebase email/password auth
+# with a synthetic "{username}@agrilens.local" address; the ID token's email
+# claim carries the username straight through.
+DEMO_USERNAMES = {
+    u.strip().lower() for u in os.environ.get("DEMO_USERNAMES", "").split(",") if u.strip()
+}
 
 
-def is_demo_phone(phone: str) -> bool:
-    """True when this (token-verified) phone number belongs to the team."""
-    return bool(phone) and phone.strip() in DEMO_PHONE_NUMBERS
+def is_demo_username(username: str) -> bool:
+    """True when this (token-verified) username belongs to the team."""
+    return bool(username) and username.strip().lower() in DEMO_USERNAMES
 
 
 def farmer_hash(farmer_id: str) -> str:

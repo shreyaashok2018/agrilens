@@ -7,9 +7,12 @@ import '../services/app_events.dart';
 /// Advisories tab — live data only, no hardcoded advice.
 ///
 /// Everything shown here comes from the voicebot's GET /advisories bundle:
-///   • weather   — Open-Meteo current conditions + 5-day forecast
-///   • bulletin  — latest parsed govt agromet bulletin for Vellore
-///   • contacts  — verified helpline numbers (KVK Vellore, TNAU)
+///   • weather         — Open-Meteo current conditions + 5-day forecast
+///   • weather_warning — official IMD 5-day warning, rainfall vs normal, and
+///                       nowcast for Vellore (null if the fetcher VM's
+///                       snapshot is unavailable — see CONTEXT.md)
+///   • bulletin        — latest parsed govt agromet bulletin for Vellore
+///   • contacts        — verified helpline numbers (KVK Vellore, TNAU)
 /// The only client-side content is the season banner, which is computed
 /// from the calendar date.
 class AdvisoriesScreen extends StatefulWidget {
@@ -25,15 +28,18 @@ class _AdvisoriesScreenState extends State<AdvisoriesScreen> {
 
   bool get _ta => widget.profile.language == 'ta';
 
+  Future<Map<String, dynamic>> _load() =>
+      ApiService().fetchAdvisories(crops: widget.profile.primaryCrops);
+
   @override
   void initState() {
     super.initState();
-    _future = ApiService().fetchAdvisories();
+    _future = _load();
   }
 
   Future<void> _refresh() async {
     AppEvents.log('advisories_refresh');
-    setState(() => _future = ApiService().fetchAdvisories());
+    setState(() => _future = _load());
     await _future;
   }
 
@@ -70,11 +76,15 @@ class _AdvisoriesScreenState extends State<AdvisoriesScreen> {
           } else {
             final data = snap.data ?? {};
             final weather = (data['weather'] as Map<String, dynamic>?) ?? {};
+            final weatherWarning = data['weather_warning'] as Map<String, dynamic>?;
             final prices = (data['market_prices'] as List?) ?? [];
             final bulletin = (data['bulletin'] as Map<String, dynamic>?) ?? {};
             final contacts = (data['contacts'] as Map<String, dynamic>?) ?? {};
 
             children.addAll([
+              // Safety-relevant — shown first, above even live weather.
+              _warningCard(weatherWarning, green),
+              const SizedBox(height: 16),
               _weatherCard(weather, green),
               const SizedBox(height: 16),
               if (prices.isNotEmpty) ...[
@@ -301,6 +311,195 @@ class _AdvisoriesScreenState extends State<AdvisoriesScreen> {
     const daysEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     final day = (_ta ? daysTa : daysEn)[dt.weekday - 1];
     return '$day ${dt.day}/${dt.month}';
+  }
+
+  // ── Official IMD weather warning ────────────────────────────────────────────
+  // Source: weather_warning in the /advisories bundle — see
+  // data_sources.py::get_weather_warning(). null when the fetcher VM's
+  // snapshot is unavailable/stale; a present-but-empty result (no active
+  // hazards) still renders as a reassuring "all clear" card, since that's
+  // itself useful information on this tab (unlike the chat prompt, which
+  // stays silent to avoid "no warning" noise on every turn).
+
+  static const Map<String, String> _hazardTa = {
+    'No Warning': 'எச்சரிக்கை இல்லை',
+    'Heavy Rain': 'கன மழை',
+    'Heavy Snow': 'கன பனிப்பொழிவு',
+    'Thunderstorm & Lightning, Squall': 'இடி மின்னலுடன் புயல்',
+    'Hailstorm': 'ஆலங்கட்டி மழை',
+    'Dust Storm': 'புழுதிப் புயல்',
+    'Dust Raising Winds': 'புழுதி எழுப்பும் காற்று',
+    'Strong Surface Winds': 'கடுமையான காற்று',
+    'Heat Wave': 'வெப்ப அலை',
+    'Hot Day': 'வெப்பமான நாள்',
+    'Warm Night': 'சூடான இரவு',
+    'Cold Wave': 'குளிர் அலை',
+    'Cold Day': 'குளிர்ந்த நாள்',
+    'Ground Frost': 'தரை உறைபனி',
+    'Fog': 'மூடுபனி',
+    'Very Heavy Rain': 'கடுமையான கன மழை',
+    'Extremely Heavy Rain': 'மிக கடுமையான கன மழை',
+  };
+
+  static const Map<String, String> _rainCategoryTa = {
+    'Large Excess': 'அதிக மிகை', 'Excess': 'மிகை', 'Normal': 'சாதாரணம்',
+    'Deficient': 'பற்றாக்குறை', 'Large Deficient': 'அதிக பற்றாக்குறை',
+    'No Rain': 'மழை இல்லை', 'No Data': 'தகவல் இல்லை',
+  };
+
+  static const Map<String, String> _severityTa = {
+    'Red': 'சிவப்பு', 'Orange': 'ஆரஞ்சு', 'Yellow': 'மஞ்சள்', 'Green': 'பச்சை',
+    'Unknown': '—',
+  };
+
+  static const Map<String, Color> _severityColor = {
+    'Red':    Color(0xFFD32F2F),
+    'Orange': Color(0xFFF57C00),
+    'Yellow': Color(0xFFF9A825),
+    'Green':  Color(0xFF2E7D32),
+    'Unknown': Colors.black38,
+  };
+
+  String _hazardLabel(String en) => _ta ? (_hazardTa[en] ?? en) : en;
+  String _rainCategoryLabel(String en) => _ta ? (_rainCategoryTa[en] ?? en) : en;
+  String _severityLabel(String en) => _ta ? (_severityTa[en] ?? en) : en;
+
+  Widget _warningCard(Map<String, dynamic>? warningData, Color green) {
+    if (warningData == null) {
+      // Snapshot unavailable/stale — say so plainly rather than pretending
+      // there's no risk (silently omitting the card could read as "all clear").
+      return _Card(
+        title: _ta ? '⚠️ வானிலை எச்சரிக்கை' : '⚠️ Weather Warning',
+        subtitle: 'IMD',
+        green: green,
+        child: Text(
+          _ta ? 'அதிகாரப்பூர்வ எச்சரிக்கை தரவு தற்போது கிடைக்கவில்லை.'
+              : 'Official warning data is temporarily unavailable.',
+          style: const TextStyle(fontSize: 13, color: Colors.black54),
+        ),
+      );
+    }
+
+    final warning  = (warningData['warning'] as Map<String, dynamic>?) ?? {};
+    final rainfall = (warningData['rainfall'] as Map<String, dynamic>?) ?? {};
+    final nowcast  = (warningData['nowcast'] as Map<String, dynamic>?) ?? {};
+    final days     = (warning['days'] as List?) ?? [];
+
+    final hasActiveWarning = days.any((d) => ((d['hazards'] as List?) ?? []).isNotEmpty);
+    final nowcastActive    = ((nowcast['active_conditions'] as List?) ?? []).isNotEmpty;
+    final dailyCat  = (rainfall['daily'] as Map?)?['category'] as String? ?? '';
+    final seasonCat = (rainfall['season_to_date'] as Map?)?['category'] as String? ?? '';
+    final rainNotable = !['', 'Normal', 'No Data'].contains(dailyCat) ||
+                        !['', 'Normal', 'No Data'].contains(seasonCat);
+
+    if (!hasActiveWarning && !nowcastActive && !rainNotable) {
+      return _Card(
+        title: _ta ? '✅ வானிலை எச்சரிக்கை இல்லை' : '✅ No Active Weather Warning',
+        subtitle: 'IMD',
+        green: green,
+        child: Text(
+          _ta ? 'அடுத்த 5 நாட்களுக்கு அதிகாரப்பூர்வ எச்சரிக்கை எதுவும் இல்லை.'
+              : 'No official warnings for the next 5 days.',
+          style: const TextStyle(fontSize: 13, color: Colors.black54),
+        ),
+      );
+    }
+
+    return _Card(
+      title: _ta ? '⚠️ வானிலை எச்சரிக்கை' : '⚠️ Weather Warning',
+      subtitle: 'IMD (India Meteorological Department)',
+      green: green,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (nowcastActive) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              margin: const EdgeInsets.only(bottom: 10),
+              decoration: BoxDecoration(
+                color: (_severityColor[nowcast['severity']] ?? Colors.black38)
+                    .withOpacity(0.12),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                    color: _severityColor[nowcast['severity']] ?? Colors.black38),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _ta ? 'அடுத்த சில மணி நேரங்களில்' : 'Next few hours',
+                    style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    ((nowcast['active_conditions'] as List?) ?? [])
+                        .map((c) => _hazardLabel(c as String))
+                        .join(', '),
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (hasActiveWarning) ...[
+            Row(
+              children: days.map((d) {
+                final sev = (d as Map<String, dynamic>)['severity'] as String? ?? 'Unknown';
+                return Expanded(
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 4),
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    decoration: BoxDecoration(
+                      color: _severityColor[sev],
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      'D${(d['day_offset'] as int) + 1}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          fontSize: 11, color: Colors.white, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 8),
+            ...days.where((d) => ((d as Map)['hazards'] as List).isNotEmpty).map((d) {
+              final m = d as Map<String, dynamic>;
+              final hazards = (m['hazards'] as List)
+                  .map((h) => _hazardLabel(h as String))
+                  .join(', ');
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: Text(
+                  '${_ta ? "நாள்" : "Day"} ${(m['day_offset'] as int) + 1} '
+                  '(${_severityLabel(m['severity'] as String)}): $hazards',
+                  style: const TextStyle(fontSize: 13),
+                ),
+              );
+            }),
+          ],
+          if (rainNotable) ...[
+            SizedBox(height: hasActiveWarning || nowcastActive ? 10 : 0),
+            const Divider(height: 1),
+            const SizedBox(height: 8),
+            Text(
+              _ta ? 'மழை (சாதாரணத்துடன் ஒப்பிடும்போது)'
+                  : 'Rainfall vs normal',
+              style: const TextStyle(fontSize: 12, color: Colors.black54),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              '${_ta ? "இன்று" : "Today"}: ${_rainCategoryLabel(dailyCat)}'
+              '${seasonCat.isNotEmpty ? "  |  ${_ta ? "பருவம்" : "Season"}: "
+                  "${_rainCategoryLabel(seasonCat)}" : ""}',
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   // ── Market prices (farmer's crops, official Agmarknet) ─────────────────────

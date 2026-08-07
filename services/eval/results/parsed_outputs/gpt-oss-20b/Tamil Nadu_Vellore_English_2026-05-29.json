@@ -1,0 +1,215 @@
+{
+  "parsed": {
+    "district": "Vellore",
+    "bulletin_no": "043/2026",
+    "bulletin_date": "2026-05-29",
+    "forecast_period": "30.05.2026-03.06.2026",
+    "livestock_advisories": [
+      {
+        "animal": "general",
+        "animal_ta": "பொது",
+        "priority": "high",
+        "category": "poisoning",
+        "action": "Avoid feeding new sorghum shoots to livestock; remove or withhold them.",
+        "action_ta": "புதிய சோளம் இலைகளை மிருகங்களுக்கு கொடுக்காமல், அகற்றவும் அல்லது விலக்கவும்.",
+        "reason": "Risk of HCN poisoning from new sorghum shoots.",
+        "reason_ta": "புதிய சோளம் இலைகளில் HCN விஷம் ஏற்படும் அபாயம்."
+      },
+      {
+        "animal": "small_ruminants",
+        "animal_ta": "செம்மறி",
+        "priority": "high",
+        "category": "disease",
+        "action": "Reduce grain feed quantity to prevent enterotoxaemia.",
+        "action_ta": "மாவு உணவின் அளவை குறைத்து, எண்டெரோடாக்சீமாவைத் தவிர்க்கவும்.",
+        "reason": "Overfeeding grain increases enterotoxaemia risk.",
+        "reason_ta": "மாவு அதிகமாக கொடுத்தால் எண்டெரோடாக்சீமா ஏற்படும்."
+      },
+      {
+        "animal": "cattle",
+        "animal_ta": "பசு",
+        "priority": "medium",
+        "category": "hygiene",
+        "action": "Keep cattle shed drainage open and clean to prevent fly breeding.",
+        "action_ta": "பசு குடிசை வடிகால் திறந்தும் சுத்தமாகவும் வைத்துக் கீடுகள் வளர்வதைத் தடுக்கவும்.",
+        "reason": "Blocked drainage leads to fly breeding.",
+        "reason_ta": "வடிகால் அடைப்பு கீடுகள் வளர்வதற்கு வழிவகுக்கும்."
+      },
+      {
+        "animal": "cattle",
+        "animal_ta": "பசு",
+        "priority": "medium",
+        "category": "nutrition",
+        "action": "Feed high-yielding dairy cattle four times daily to boost milk and reduce heat stress.",
+        "action_ta": "உயர் உற்பத்தி பால் பசுக்களுக்கு தினமும் நான்கு முறை உணவு கொடுத்து பால் உற்பத்தி அதிகரித்து வெப்ப அழுத்தத்தை குறைக்கவும்.",
+        "reason": "Higher feeding frequency improves milk and reduces heat stress.",
+        "reason_ta": "அதிக உணவு அளவு பால் உற்பத்தி உயர்த்தி வெப்ப அழுத்தத்தை குறைக்கும்."
+      },
+      {
+        "animal": "rabbit",
+        "animal_ta": "முயல்",
+        "priority": "medium",
+        "category": "heat_stress",
+        "action": "Cover rabbit shed roofs with coconut leaves or gunny bags and splash water to lower interior temperature.",
+        "action_ta": "முயல் குடிசை கூரையை தேங்காய் இலைகள் அல்லது குண்னி பைகளால் மூடி, நீர் தெளித்து உள்ளக வெப்பநிலையை குறைக்கவும்.",
+        "reason": "Metal roofs increase heat; covering and watering reduces it.",
+        "reason_ta": "உலோக கூரை வெப்பத்தை அதிகரிக்கும்; மூடி நீர் தெளிப்பதால் குறையும்."
+      },
+      {
+        "animal": "pig",
+        "animal_ta": "பன்றி",
+        "priority": "medium",
+        "category": "hygiene",
+        "action": "Wash nursery piggery floor weekly with warm saline or disinfectant to prevent E.coli.",
+        "action_ta": "பன்றி குடிசை தரையை வாரத்திற்கு ஒருமுறை சூடான உப்பு நீர் அல்லது கிருமிநாசினியால் கழுவி E.coli தொற்றைத் தடுக்கவும்.",
+        "reason": "Clean floor reduces E.coli infection.",
+        "reason_ta": "தரையை சுத்தம் செய்வதால் E.coli தொற்று குறையும்."
+      },
+      {
+        "animal": "poultry",
+        "animal_ta": "கோழி",
+        "priority": "medium",
+        "category": "pest",
+        "action": "Give medicated bath to lice-infested poultry using butox solution; rub gently, avoid eyes, ears, mouth.",
+        "action_ta": "பூச்சி தொற்றுள்ள கோழிகளுக்கு புடாக்ஸ் கலவையால் மருந்து குளியல் கொடுத்து, மெதுவாக தேய்த்து, கண்கள், காதுகள், வாயைத் தவிர்க்கவும்.",
+        "reason": "Lice infestation requires medicated bath.",
+        "reason_ta": "பூச்சி தொற்றுக்கு மருந்து குளியல் அவசியம்."
+      }
+    ],
+    "crop_advisories": [
+      {
+        "crop": "Rice",
+        "crop_ta": "அரிசி",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray thiamethoxam 25% WG 100 g/ha or dimethoate 1.5 ml/l to control thrips.",
+        "action_ta": "த்ரிப்ஸ் கட்டுப்பாட்டிற்கு தியாமெதோசாம் 25% WG 100 g/ha அல்லது டைமெதோட் 1.5 ml/l தெளிக்கவும்.",
+        "reason": "Weather conditions favor thrips infestation.",
+        "reason_ta": "வானிலை த்ரிப்ஸ் தொற்றை ஊக்குவிக்கிறது."
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "அரிசி",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray carbosulfan 400 ml/ac with imidaclopride 40 ml/ac or pymetrozine 120 g/ac plus wetting agent to control leafhopper.",
+        "action_ta": "பிள்ளை புழு கட்டுப்பாட்டிற்கு கார்போசுல்ஃபன் 400 ml/ac, இமிடாக்லோபிரைடு 40 ml/ac அல்லது பைமெட்ரோசின் 120 g/ac மற்றும் ஈரப்பதம் சேர்த்து தெளிக்கவும்.",
+        "reason": "Leafhopper infestation causes hopper burn.",
+        "reason_ta": "பிள்ளை புழு அரிசி தாவரங்களை எரித்துவிடும்."
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "அரிசி",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray Azadirachtin 0.03% 400 ml or Flubendiamide 20% WG 50g per acre in 200 L water to control stem borers.",
+        "action_ta": "தண்டு பூச்சிகளை கட்டுப்படுத்த அசாடிராக்டின் 0.03% 400 ml அல்லது ஃப்ளூபெண்டையமைட் 20% WG 50g/acre 200 L நீரில் தெளிக்கவும்.",
+        "reason": "Stem borers damage rice.",
+        "reason_ta": "தண்டு பூச்சிகள் அரிசி தாவரங்களை சேதப்படுத்தும்."
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "அரிசி",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray Neemseed kernel extract 5% or Malathion 50EC 200 ml/acre to control ear head bug.",
+        "action_ta": "காது தலை பூச்சியை கட்டுப்படுத்த நெம்சீட் கர்னல் எக்ஸ்ட்ராக்ட் 5% அல்லது மாலதியன் 50EC 200 ml/acre தெளிக்கவும்.",
+        "reason": "Ear head bug infestation.",
+        "reason_ta": "காது தலை பூச்சி தொற்று."
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "அரிசி",
+        "stage": null,
+        "priority": "medium",
+        "category": "general",
+        "action": "Schedule spraying and fertilizer application during non-rainy hours.",
+        "action_ta": "வெளியீடு மற்றும் உரம் பயன்பாட்டை மழையில்லா நேரங்களில் திட்டமிடவும்.",
+        "reason": "Light rainfall expected; avoid rain interference.",
+        "reason_ta": "இலகு மழை எதிர்பார்க்கப்படுகிறது; மழை இடையூறு தவிர்க்க."
+      },
+      {
+        "crop": "Groundnut",
+        "crop_ta": "பருப்பு",
+        "stage": null,
+        "priority": "medium",
+        "category": "planting",
+        "action": "Treat groundnut seeds with Trichoderma 4 g/kg before sowing.",
+        "action_ta": "பருப்பு விதைகளை நடுவதற்கு முன் 4 g/kg டிரிசோடெர்மா கொண்டு சிகிச்சை செய்யவும்.",
+        "reason": "Improves seed health.",
+        "reason_ta": "விதை ஆரோக்கியத்தை மேம்படுத்துகிறது."
+      },
+      {
+        "crop": "Groundnut",
+        "crop_ta": "பருப்பு",
+        "stage": null,
+        "priority": "low",
+        "category": "planting",
+        "action": "Use VRI-10, TMV-10, 14, TMVG-13 varieties for May-June planting.",
+        "action_ta": "மே-ஜூன் நடவு காலத்திற்கு VRI-10, TMV-10, 14, TMVG-13 வகைகளைப் பயன்படுத்தவும்.",
+        "reason": "Suitable for season.",
+        "reason_ta": "இக்காலத்திற்கு ஏற்றவை."
+      },
+      {
+        "crop": "Groundnut",
+        "crop_ta": "பருப்பு",
+        "stage": null,
+        "priority": "medium",
+        "category": "disease",
+        "action": "Treat seeds with carbendazim 2 g/kg, Trichoderma viride 4 g/kg, or Bacillus subtilis 10 g/kg 24h before sowing to reduce root rot.",
+        "action_ta": "வேரு சிதைவைத் தடுக்க விதைகளை கார்பென்டசிம் 2 g/kg, டிரிசோடெர்மா வைரிடே 4 g/kg அல்லது பேக்டீரியல் சப்டிலிஸ் 10 g/kg 24 மணி நேரம் முன் சிகிச்சை செய்யவும்.",
+        "reason": "Root rot infection risk.",
+        "reason_ta": "வேரு சிதைவு அபாயம்."
+      },
+      {
+        "crop": "Coconut",
+        "crop_ta": "தேங்காய்",
+        "stage": null,
+        "priority": "low",
+        "category": "planting",
+        "action": "Use Dwarf × Tall or Tall × Dwarf hybrids for new coconut plantings.",
+        "action_ta": "புதிய தேங்காய் நடவைகளுக்கு Dwarf × Tall அல்லது Tall × Dwarf கலப்பினங்களைப் பயன்படுத்தவும்.",
+        "reason": "Suitable hybrids.",
+        "reason_ta": "பொருத்தமான கலப்பினங்கள்."
+      },
+      {
+        "crop": "Mango",
+        "crop_ta": "மாம்பழம்",
+        "stage": "harvesting",
+        "priority": "low",
+        "category": "harvest",
+        "action": "Harvest mangoes with 1 cm stalk to avoid latex flow.",
+        "action_ta": "மாம்பழங்களை 1 செ.மீ. காம்புடன் அறுவடை செய்து லேடெக்ஸ் ஓட்டத்தைத் தவிர்க்கவும்.",
+        "reason": "Prevents latex leakage.",
+        "reason_ta": "லேடெக்ஸ் வெளியேற்றத்தைத் தடுக்கும்."
+      },
+      {
+        "crop": "Mango",
+        "crop_ta": "மாம்பழம்",
+        "stage": "harvesting",
+        "priority": "low",
+        "category": "harvest",
+        "action": "Treat mango fruits with 2 ml/l Ethrel and sodium hydroxide pellets for uniform ripening.",
+        "action_ta": "மாம்பழங்களை 2 ml/l எத்ரெல் மற்றும் சோடியம் ஹைட்ராக்சைடு பில்லெட்களால் சமமான பழுத்தலைப் பெற சிகிச்சை செய்யவும்.",
+        "reason": "Improves ripening and color.",
+        "reason_ta": "பழுத்தல் மற்றும் நிறத்தை மேம்படுத்துகிறது."
+      },
+      {
+        "crop": "Banana",
+        "crop_ta": "வாழைப்பழம்",
+        "stage": null,
+        "priority": "medium",
+        "category": "general",
+        "action": "Provide support to banana plants older than five months to prevent lodging from light rain and wind.",
+        "action_ta": "ஐந்து மாதங்களுக்கு மேற்பட்ட வாழைப்பழ தாவரங்களுக்கு ஆதரவு வழங்கி, இலகு மழை மற்றும் காற்றால் ஏற்படும் விழுவதைத் தடுக்கும்.",
+        "reason": "Rain and wind cause lodging.",
+        "reason_ta": "மழை மற்றும் காற்றால் விழுதல் ஏற்படும்."
+      }
+    ]
+  },
+  "error": null
+}

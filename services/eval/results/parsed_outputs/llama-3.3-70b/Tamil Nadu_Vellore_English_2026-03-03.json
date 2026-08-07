@@ -1,0 +1,169 @@
+{
+  "parsed": {
+    "district": "Vellore",
+    "bulletin_no": "018/2026",
+    "bulletin_date": "2026-03-03",
+    "forecast_period": "04.03.2026-08.03.2026",
+    "livestock_advisories": [
+      {
+        "animal": "small_ruminants",
+        "animal_ta": "சிறிய மாட்டுகள்",
+        "priority": "medium",
+        "category": "nutrition",
+        "action": "Supplement with leguminous fodder",
+        "action_ta": "பட்டைகளைப் போட்டு ஊட்டச்சத்து அளிக்கவும்",
+        "reason": "For mating",
+        "reason_ta": "இனப்பெருக்கத்திற்காக"
+      },
+      {
+        "animal": "poultry",
+        "animal_ta": "கோழிகள்",
+        "priority": "medium",
+        "category": "hygiene",
+        "action": "Provide clean water",
+        "action_ta": "சுத்தமான நீரை வழங்கவும்",
+        "reason": "For health",
+        "reason_ta": "ஆரோக்கியத்திற்காக"
+      },
+      {
+        "animal": "cattle",
+        "animal_ta": "பசுக்கள்",
+        "priority": "medium",
+        "category": "nutrition",
+        "action": "Supplement with mineral mixture",
+        "action_ta": "தாதுக்கலவையுடன் ஊட்டச்சத்து அளிக்கவும்",
+        "reason": "To enhance milk production",
+        "reason_ta": "பால் உற்பத்தியை அதிகரிக்க"
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பொது",
+        "priority": "medium",
+        "category": "disease",
+        "action": "Deworm grazing animals",
+        "action_ta": "மேய்ச்சல் விலங்குகளுக்கு குடல் புழு நீக்கி",
+        "reason": "For jowl edema",
+        "reason_ta": "வாய் வீக்கத்திற்கு"
+      },
+      {
+        "animal": "pig",
+        "animal_ta": "பன்றி",
+        "priority": "high",
+        "category": "management",
+        "action": "Use heaters for piglets",
+        "action_ta": "பன்றி குட்டிகளுக்கு வெப்பமானி பயன்படுத்தவும்",
+        "reason": "To prevent mortality",
+        "reason_ta": "இறப்பைத் தடுக்க"
+      },
+      {
+        "animal": "small_ruminants",
+        "animal_ta": "சிறிய மாட்டுகள்",
+        "priority": "low",
+        "category": "management",
+        "action": "Allow mating",
+        "action_ta": "இனப்பெருக்கத்திற்கு அனுமதி",
+        "reason": "This month is conducive",
+        "reason_ta": "இந்த மாதம் ஏற்றது"
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பொது",
+        "priority": "medium",
+        "category": "management",
+        "action": "Do not graze in dew",
+        "action_ta": "இரவுநீரில் மேய்ச்சல் செய்யாதீர்கள்",
+        "reason": "Before sunrise",
+        "reason_ta": "சூரியன் எழுவதற்கு முன்"
+      },
+      {
+        "animal": "rabbit",
+        "animal_ta": "முயல்",
+        "priority": "low",
+        "category": "management",
+        "action": "Allow mating",
+        "action_ta": "இனப்பெருக்கத்திற்கு அனுமதி",
+        "reason": "Conductive environment",
+        "reason_ta": "ஏற்ற சூழல்"
+      },
+      {
+        "animal": "poultry",
+        "animal_ta": "கோழிகள்",
+        "priority": "medium",
+        "category": "management",
+        "action": "Provide artificial heat",
+        "action_ta": "செயற்கை வெப்பம் வழங்கவும்",
+        "reason": "For first 2 weeks",
+        "reason_ta": "முதல் 2 வாரங்களுக்கு"
+      }
+    ],
+    "crop_advisories": [
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray carbosulfan",
+        "action_ta": "கார்போசல்பான் பூச்சி கொல்லி தெளிக்கவும்",
+        "reason": "Leaf folder infestation",
+        "reason_ta": "இலை மடிப்பு பூச்சி தாக்குதல்"
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray chlorpyriphos",
+        "action_ta": "குளோர்பைரிபோஸ் பூச்சி கொல்லி தெளிக்கவும்",
+        "reason": "Gall midge infestation",
+        "reason_ta": "கால் மிட்ஜ் பூச்சி தாக்குதல்"
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray dinotefuran",
+        "action_ta": "டைனோடெஃபுரான் பூச்சி கொல்லி தெளிக்கவும்",
+        "reason": "Brown plant leafhopper infestation",
+        "reason_ta": "பிரவுன் பிளாண்ட் இலைஹாப்பர் பூச்சி தாக்குதல்"
+      },
+      {
+        "crop": "Sugarcane",
+        "crop_ta": "கரும்பு",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Follow integrated management practices",
+        "action_ta": "ஒருங்கிணைந்த மேலாண்மை நடைமுறைகளைப் பின்பற்றவும்",
+        "reason": "Crown mealy bug and pokkahboeng disease",
+        "reason_ta": "கிரௌன் மீலி பக் மற்றும் போக்காஹ்போங் நோய்"
+      },
+      {
+        "crop": "Banana",
+        "crop_ta": "வாழை",
+        "stage": null,
+        "priority": "medium",
+        "category": "disease",
+        "action": "Apply Bacillus subtilis and Trichoderma viride",
+        "action_ta": "பசில்லஸ் சப்டிலிஸ் மற்றும் டிரைகோடெர்மா விரிடை பயன்படுத்தவும்",
+        "reason": "To control wilt",
+        "reason_ta": "விட்டையைக் கட்டுப்படுத்த"
+      },
+      {
+        "crop": "Coconut",
+        "crop_ta": "தென்னை",
+        "stage": null,
+        "priority": "medium",
+        "category": "pest",
+        "action": "Spray Neem oil",
+        "action_ta": "நீம் எண்ணெய் தெளிக்கவும்",
+        "reason": "To manage Rugose Spiraling whitefly",
+        "reason_ta": "ருகோஸ் ஸ்பிரலிங் வைட்ஃப்ளை ஐ கட்டுப்படுத்த"
+      }
+    ]
+  },
+  "error": null
+}

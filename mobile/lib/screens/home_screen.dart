@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 
@@ -15,17 +14,18 @@ enum _State { idle, recording, thinking }
 const int kMaxRecordSeconds = 55;
 
 class ChatMessage {
-  final String text;
+  String text;          // mutable: replays after a language toggle update it
   final bool isUser;
   final bool isError;   // STT failure or similar — rendered with a retry chip
-  Uint8List? ttsBytes;  // cached TTS audio so the bubble can be replayed
-  String ttsMime = 'audio/mpeg'; // WAV from IndicTTS, MP3 from Google
+  /// Cached TTS audio. Long answers are split into clips so speech can start
+  /// on the first sentence while the rest is still synthesizing.
+  List<TtsAudio> ttsClips = [];
+  String? ttsLang;      // language the cached audio was generated in
 
   ChatMessage({
     required this.text,
     required this.isUser,
     this.isError = false,
-    this.ttsBytes,
   });
 }
 
@@ -59,7 +59,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // TTS playback is independent of _state so the farmer can keep typing or
   // start a new recording while Vaani is still speaking.
-  int? _speakingIndex;
+  int? _speakingIndex;   // red "speaking" sign — set ONLY while audio plays
+  int? _preparingIndex;  // brief spinner while the TTS clip is being fetched
+  int  _playGen = 0;     // bumped on every play/stop to cancel stale playbacks
 
   Timer? _recordTimer;
   int _recordSeconds = 0;
@@ -144,38 +146,68 @@ class _HomeScreenState extends State<HomeScreen> {
   // ── TTS playback (non-blocking) ────────────────────────────────────────────
 
   Future<void> _stopSpeaking() async {
+    _playGen++; // cancels any in-flight _playMessage (fetch or playback loop)
     await _audio.stopPlayback();
-    if (mounted && _speakingIndex != null) {
-      setState(() => _speakingIndex = null);
+    if (mounted && (_speakingIndex != null || _preparingIndex != null)) {
+      setState(() { _speakingIndex = null; _preparingIndex = null; });
     }
   }
 
   /// Plays the TTS audio for the message at [index], fetching it first if
   /// needed. Autoplay can be blocked by the browser before the first user
   /// gesture — failures are silent and the 🔊 button stays available.
+  ///
+  /// The whole reply is spoken as ONE clip: Chirp3-HD is fast (~1s), and a
+  /// single utterance keeps natural prosody — splitting rushed the opening
+  /// words. Replaying after a language toggle refetches; the backend
+  /// translates mismatched text so the voice, and the bubble, follow the
+  /// current language.
   Future<void> _playMessage(int index) async {
-    final msg = _messages[index];
-    try {
-      if (msg.ttsBytes == null) {
-        final tts =
-            await _api.fetchTts(msg.text, language: widget.profile.language);
-        msg.ttsBytes = tts.bytes;
-        msg.ttsMime = tts.mime;
-      }
-    } catch (_) {
-      return; // TTS fetch failure is non-fatal — text is still visible
-    }
-    if (!mounted) return;
+    final msg  = _messages[index];
+    final lang = widget.profile.language;
 
     await _stopSpeaking();
-    setState(() => _speakingIndex = index);
+    if (!mounted) return;
+    final gen = ++_playGen;                       // this invocation's token
+    setState(() => _preparingIndex = index);      // spinner while fetching, not red
+
+    // Flip from "preparing" spinner to the red "speaking" sign at the exact
+    // moment audio is about to play — so the indicator matches when sound
+    // actually starts, not seconds earlier during the fetch.
+    void markSpeaking() {
+      if (mounted && _speakingIndex != index) {
+        setState(() { _preparingIndex = null; _speakingIndex = index; });
+      }
+    }
+
     try {
-      await _audio.playTtsAudio(msg.ttsBytes!, mimeType: msg.ttsMime);
+      if (msg.ttsClips.isEmpty || msg.ttsLang != lang) {
+        final TtsAudio clip;
+        try {
+          clip = await _api.fetchTts(msg.text, language: lang);
+        } catch (_) {
+          return; // fetch failed — text stays visible
+        }
+        if (gen != _playGen) return;              // stopped / superseded
+        msg.ttsClips = [clip];
+        msg.ttsLang  = lang;
+        // If the backend translated (toggle changed since the reply), show the
+        // spoken text so the bubble matches the audio.
+        if (clip.spokenText != null && clip.spokenText!.isNotEmpty && mounted) {
+          setState(() => msg.text = clip.spokenText!);
+        }
+      }
+
+      for (final clip in msg.ttsClips) {
+        if (gen != _playGen) return;
+        markSpeaking();
+        await _audio.playTtsAudio(clip.bytes, mimeType: clip.mime);
+      }
     } catch (_) {
       // Browser blocked autoplay (NotAllowedError) or playback failed.
     } finally {
-      if (mounted && _speakingIndex == index) {
-        setState(() => _speakingIndex = null);
+      if (mounted && gen == _playGen) {
+        setState(() { _speakingIndex = null; _preparingIndex = null; });
       }
     }
   }
@@ -423,10 +455,11 @@ class _HomeScreenState extends State<HomeScreen> {
           message: _messages[i],
           green: green,
           isSpeaking: _speakingIndex == i,
+          isPreparing: _preparingIndex == i,
           onSpeakerTap: _messages[i].isUser
               ? null
               : () {
-                  if (_speakingIndex == i) {
+                  if (_speakingIndex == i || _preparingIndex == i) {
                     _stopSpeaking();
                   } else {
                     AppEvents.log('tts_replay');   // farmer replays = signal audio was missed
@@ -523,6 +556,7 @@ class _MessageBubble extends StatelessWidget {
   final ChatMessage message;
   final Color green;
   final bool isSpeaking;
+  final bool isPreparing;
   final VoidCallback? onSpeakerTap;
   final VoidCallback? onRetry;
   final String retryLabel;
@@ -531,6 +565,7 @@ class _MessageBubble extends StatelessWidget {
     required this.message,
     required this.green,
     this.isSpeaking = false,
+    this.isPreparing = false,
     this.onSpeakerTap,
     this.onRetry,
     this.retryLabel = 'Try again',
@@ -584,13 +619,24 @@ class _MessageBubble extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                   child: Padding(
                     padding: const EdgeInsets.all(2),
-                    child: Icon(
-                      isSpeaking
-                          ? Icons.stop_circle_outlined
-                          : Icons.volume_up_rounded,
-                      size: 20,
-                      color: isSpeaking ? Colors.red : green,
-                    ),
+                    child: isPreparing
+                        // Fetching the audio — a spinner, NOT the red sign,
+                        // so "speaking" only shows once sound actually starts.
+                        ? SizedBox(
+                            width: 20, height: 20,
+                            child: Padding(
+                              padding: const EdgeInsets.all(2),
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: green),
+                            ),
+                          )
+                        : Icon(
+                            isSpeaking
+                                ? Icons.stop_circle_outlined
+                                : Icons.volume_up_rounded,
+                            size: 20,
+                            color: isSpeaking ? Colors.red : green,
+                          ),
                   ),
                 ),
               ],

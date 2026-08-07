@@ -6,13 +6,6 @@ google-cloud-texttospeech==2.17.0
 fastapi==0.115.0
 uvicorn==0.30.6
 python-multipart==0.0.9
-# Audio de-identification
-librosa>=0.10.0
-soundfile>=0.12.1
-numpy>=1.24.0
-scipy>=1.11.0
-# audioread bridges librosa → ffmpeg for WEBM/OGG/M4A decode (librosa 0.11+ no longer ships it)
-audioread>=3.0.0
 # Multi-provider LLM toggle: openai SDK covers OpenAI, Groq, OpenRouter,
 # and Anthropic (via their OpenAI-compatible endpoints)
 openai>=1.40.0

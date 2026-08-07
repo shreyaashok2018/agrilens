@@ -1,0 +1,171 @@
+{
+  "parsed": {
+    "district": "Vellore",
+    "bulletin_no": "013/2026",
+    "bulletin_date": "2026-02-13",
+    "forecast_period": "2026-02-14-2026-02-18",
+    "livestock_advisories": [
+      {
+        "animal": "general",
+        "animal_ta": "பொது",
+        "priority": "medium",
+        "category": "management",
+        "action": "Avoid grazing in early morning",
+        "action_ta": "காலையில் மேய்ச்சலைத் தவிர்க்கவும்",
+        "reason": "Inclement weather",
+        "reason_ta": "காலநிலை மாற்றம்"
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பொது",
+        "priority": "medium",
+        "category": "nutrition",
+        "action": "Warm drinking water",
+        "action_ta": "வெப்பமான குடிநீர்",
+        "reason": "Cold stress",
+        "reason_ta": "குளிர் அழுத்தம்"
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பொது",
+        "priority": "medium",
+        "category": "nutrition",
+        "action": "Provide vitamins and minerals",
+        "action_ta": "வைட்டமின்கள் மற்றும் தாதுக்களை வழங்குங்கள்",
+        "reason": "Maintain health",
+        "reason_ta": "ஆரோக்கியத்தை பராமரிக்க"
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பொது",
+        "priority": "medium",
+        "category": "management",
+        "action": "House pregnant animals separately",
+        "action_ta": "கருவுற்ற விலங்குகளை தனியாக வைத்திருங்கள்",
+        "reason": "Cold stress",
+        "reason_ta": "குளிர் அழுத்தம்"
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பொது",
+        "priority": "medium",
+        "category": "management",
+        "action": "Bed calf shed adequately",
+        "action_ta": "கன்று கொட்டகையை போதுமான அளவு படுக்கை வைத்திருங்கள்",
+        "reason": "Cold stress",
+        "reason_ta": "குளிர் அழுத்தம்"
+      },
+      {
+        "animal": "rabbit",
+        "animal_ta": "முயல்",
+        "priority": "low",
+        "category": "breeding",
+        "action": "Allow mating",
+        "action_ta": "இனப்பெருக்கத்தை அனுமதிக்க",
+        "reason": "Conducive environment",
+        "reason_ta": "ஏற்ற சூழல்"
+      },
+      {
+        "animal": "pig",
+        "animal_ta": "பன்றி",
+        "priority": "medium",
+        "category": "management",
+        "action": "Protect piglets from cold",
+        "action_ta": "பன்றி குட்டிகளை குளிரிலிருந்து பாதுகாத்துக் கொள்ளுங்கள்",
+        "reason": "Cold stress",
+        "reason_ta": "குளிர் அழுத்தம்"
+      }
+    ],
+    "crop_advisories": [
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray carbosulfan",
+        "action_ta": "கார்போசல்பான் தெளிக்க",
+        "reason": "Leaf folder infestation",
+        "reason_ta": "இலை மடிப்பு தொற்று"
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray Chlorantraniliprole",
+        "action_ta": "குளோரன்ட்ரனிலிப்ரோல் தெளிக்க",
+        "reason": "Stem borer infestation",
+        "reason_ta": "தண்டு பொற்றை தொற்று"
+      },
+      {
+        "crop": "Groundnut",
+        "crop_ta": "வரகு",
+        "stage": null,
+        "priority": "medium",
+        "category": "pest",
+        "action": "Install pheromone trap",
+        "action_ta": "பெரோமோன் பொறி நிறுவுக",
+        "reason": "Tobacco caterpillar",
+        "reason_ta": "புகையிலை புழு"
+      },
+      {
+        "crop": "Groundnut",
+        "crop_ta": "வரகு",
+        "stage": null,
+        "priority": "medium",
+        "category": "pest",
+        "action": "Spray flubendiamide",
+        "action_ta": "புளுபெண்டியமைடு தெளிக்க",
+        "reason": "Tobacco caterpillar",
+        "reason_ta": "புகையிலை புழு"
+      },
+      {
+        "crop": "Blackgram",
+        "crop_ta": "கருப்பு எள்",
+        "stage": "sowing",
+        "priority": "low",
+        "category": "disease",
+        "action": "Treat seeds with Trichoderma",
+        "action_ta": "விதைகளை டிரைகோடெர்மாவுடன் சிகிச்சை செய்ய",
+        "reason": "Prevent disease",
+        "reason_ta": "நோய்களை தடுக்க"
+      },
+      {
+        "crop": "Brinjal",
+        "crop_ta": "கத்திரிக்காய்",
+        "stage": "flowering",
+        "priority": "low",
+        "category": "general",
+        "action": "Apply PPFM foliar spray",
+        "action_ta": "பிபிஎஃப்எம் இலை தெளிப்பு பூசுக",
+        "reason": "Improve fruit quality",
+        "reason_ta": "பழம் தரத்தை மேம்படுத்த"
+      },
+      {
+        "crop": "Banana",
+        "crop_ta": "வாழை",
+        "stage": null,
+        "priority": "high",
+        "category": "disease",
+        "action": "Spray carbendazim",
+        "action_ta": "கார்பெண்டாசிம் தெளிக்க",
+        "reason": "Sigatoka leaf spot",
+        "reason_ta": "சிகாடோகா இலை புள்ளி"
+      },
+      {
+        "crop": "Banana",
+        "crop_ta": "வாழை",
+        "stage": null,
+        "priority": "high",
+        "category": "disease",
+        "action": "Apply Bacillus subtilis",
+        "action_ta": "பசில்லஸ் சப்டிலிஸ் பூசுக",
+        "reason": "Panama wilt and nematode",
+        "reason_ta": "பனாமா வில்ட் மற்றும் நீமடோட்"
+      }
+    ]
+  },
+  "error": null
+}

@@ -9,7 +9,7 @@ import '../services/app_prefs.dart';
 import '../services/profile_service.dart';
 
 /// First-time setup wizard — 4 steps.
-///   Step 1: Personal info (name, village, taluk)
+///   Step 1: Personal info (name, taluk)
 ///   Step 2: Farm details (size, soil type)
 ///   Step 3: Crops grown (chips + custom add-more)
 ///   Step 4: Livestock reared (chips + custom add-more) + language
@@ -29,9 +29,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   late FarmerProfile _profile;
 
   // Step 1
-  final _nameCtrl    = TextEditingController();
-  final _villageCtrl = TextEditingController();
-  final _talukCtrl   = TextEditingController();
+  final _nameCtrl  = TextEditingController();
+  final _talukCtrl = TextEditingController();
 
   // Step 2 — multiple soil types allowed (farms often straddle types)
   final _sizeCtrl = TextEditingController();
@@ -69,7 +68,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void dispose() {
     _pageCtrl.dispose();
     _nameCtrl.dispose();
-    _villageCtrl.dispose();
     _talukCtrl.dispose();
     _sizeCtrl.dispose();
     _customCropCtrl.dispose();
@@ -127,7 +125,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
     _profile
       ..name             = _nameCtrl.text.trim()
-      ..village          = _villageCtrl.text.trim().isEmpty ? null : _villageCtrl.text.trim()
       ..taluk            = _talukCtrl.text.trim().isEmpty   ? null : _talukCtrl.text.trim()
       ..farmSizeAcres    = double.tryParse(_sizeCtrl.text.trim())
       ..soilTypes        = _selectedSoils.toList()
@@ -255,7 +252,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   _Step1(
                     isTamil: _isTamil,
                     nameCtrl: _nameCtrl,
-                    villageCtrl: _villageCtrl,
                     talukCtrl: _talukCtrl,
                     onChanged: () => setState(() {}),
                   ),
@@ -385,13 +381,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
 class _Step1 extends StatelessWidget {
   final bool isTamil;
-  final TextEditingController nameCtrl, villageCtrl, talukCtrl;
+  final TextEditingController nameCtrl, talukCtrl;
   final VoidCallback onChanged;
 
   const _Step1({
     required this.isTamil,
     required this.nameCtrl,
-    required this.villageCtrl,
     required this.talukCtrl,
     required this.onChanged,
   });
@@ -417,12 +412,6 @@ class _Step1 extends StatelessWidget {
               isTamil ? 'பெயர் *' : 'Name *',
               isTamil ? 'உங்கள் பெயர்' : 'Your name',
               TextInputType.name,
-              onChanged),
-          const SizedBox(height: 14),
-          _field(villageCtrl,
-              isTamil ? 'கிராமம்' : 'Village',
-              isTamil ? 'உங்கள் கிராமத்தின் பெயர்' : 'Your village name',
-              TextInputType.text,
               onChanged),
           const SizedBox(height: 14),
           _field(talukCtrl,

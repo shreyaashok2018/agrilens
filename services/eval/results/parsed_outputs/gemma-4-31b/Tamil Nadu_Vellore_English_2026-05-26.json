@@ -1,0 +1,215 @@
+{
+  "parsed": {
+    "district": "Vellore",
+    "bulletin_no": "042/2026",
+    "bulletin_date": "2026-05-26",
+    "forecast_period": "27.05.2026-31.05.2026",
+    "livestock_advisories": [
+      {
+        "animal": "general",
+        "animal_ta": "பொதுவான கால்நடைகள்",
+        "priority": "medium",
+        "category": "heat_stress",
+        "action": "Avoid allowing animals to graze during the hottest parts of the day.",
+        "action_ta": "வெயில் அதிகமாக உள்ள நேரங்களில் கால்நடைகளை மேய்ச்சலுக்கு அழைத்துச் செல்வதைத் தவிர்க்கவும்.",
+        "reason": "To prevent heat stress during summer.",
+        "reason_ta": "கோடைக்கால வெப்ப அழுத்தத்தைத் தடுக்க."
+      },
+      {
+        "animal": "small_ruminants",
+        "animal_ta": "ஆடு மற்றும் மாடுகள்",
+        "priority": "medium",
+        "category": "disease",
+        "action": "Deworm sheep and goats using suitable anthelmintics after consulting a local vet.",
+        "action_ta": "உள்ளூர் கால்நடை மருத்துவரை ஆலோசித்து ஆடு மற்றும் மாடுகளுக்கு suitable anthelmintics மூலம் குடற்புழு நீக்கம் செய்யவும்.",
+        "reason": "Routine parasite management.",
+        "reason_ta": "வழக்கமான ஒட்டுண்ணி மேலாண்மை."
+      },
+      {
+        "animal": "cattle",
+        "animal_ta": "மாடுகள்",
+        "priority": "medium",
+        "category": "nutrition",
+        "action": "Increase feeding frequency from three to four times per day for high yielding crossbreed dairy cattle.",
+        "action_ta": "அதிக பால் கொடுக்கும் கலப்பின மாடுகளுக்கு தீவன வழங்கும் முறையை ஒரு நாளைக்கு மூன்று முறையிலிருந்து நான்கு முறையாக அதிகரிக்கவும்.",
+        "reason": "To increase milk production and reduce heat stress.",
+        "reason_ta": "பால் உற்பத்தியை அதிகரிக்கவும் வெப்ப அழுத்தத்தைக் குறைக்கவும்."
+      },
+      {
+        "animal": "cattle",
+        "animal_ta": "எருமை மாடுகள்",
+        "priority": "high",
+        "category": "heat_stress",
+        "action": "Provide proper sheltering with cooling facilities for dairy buffaloes.",
+        "action_ta": "பால் எருமை மாடுகளுக்கு குளிர்ச்சி வசதியுடன் கூடிய முறையான தங்குமிடங்களை வழங்கவும்.",
+        "reason": "Buffaloes are prone to summer sub-fertility due to high ambient temperatures.",
+        "reason_ta": "அதிக வெப்பநிலையால் எருமை மாடுகளில் கோடைக்கால மலட்டுத்தன்மை ஏற்பட வாய்ப்புள்ளது."
+      },
+      {
+        "animal": "pig",
+        "animal_ta": "பன்றிகள்",
+        "priority": "medium",
+        "category": "nutrition",
+        "action": "Feed fat-containing swill feed to white fattening pigs during late evening hours.",
+        "action_ta": "கொழுப்பு நிறைந்த கழிவுத் தீவனங்களை வெள்ளை நிற பன்றிகளுக்கு மாலை நேரங்களில் வழங்கவும்.",
+        "reason": "To prevent heat load during digestion in summer.",
+        "reason_ta": "கோடைக்காலத்தில் செரிமானத்தின் போது ஏற்படும் வெப்ப அழுத்தத்தைத் தடுக்க."
+      },
+      {
+        "animal": "rabbit",
+        "animal_ta": "முயல்கள்",
+        "priority": "medium",
+        "category": "heat_stress",
+        "action": "Cover asbestos/metal roofs with coconut leaves or gunny bags and splash water over them.",
+        "action_ta": "முயல் கூடங்களின் அஸ்பெஸ்டாஸ்/உலோகக் கூரைகளை தென்னை ஓலைகள் அல்லது சாக்குப்பைகளால் மூடி, அதன் மேல் தண்ணீர் தெளிக்கவும்.",
+        "reason": "To reduce the inner micro climate heat of the rabbit shed.",
+        "reason_ta": "முயல் கூடத்தின் உட்புற வெப்பத்தைக் குறைக்க."
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பொதுவான கால்நடைகள் மற்றும் கோழிகள்",
+        "priority": "medium",
+        "category": "management",
+        "action": "Provide cool and wholesome drinking water to livestock and poultry.",
+        "action_ta": "கால்நடைகள் மற்றும் கோழிகளுக்குக் குளிர்ச்சியான மற்றும் தூய்மையான குடிநீரை வழங்கவும்.",
+        "reason": "Essential requirement during summer season.",
+        "reason_ta": "கோடைக்காலத்தில் இது அவசியமானது."
+      }
+    ],
+    "crop_advisories": [
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray thiamethoxam 25% WG 100 g/ha or dimethoate 1.5ml/l.",
+        "action_ta": "தயாமெத்தாக்சம் 25% WG 100 கிராம்/ஹெக்டேர் அல்லது டைமெத்தோயேட் 1.5மி.லி/லிட்டர் தெளிக்கவும்.",
+        "reason": "Risk of thrips infestation due to prevailing weather.",
+        "reason_ta": "தற்போதைய வானிலை காரணமாக இலைப்பேன் தாக்குதல் ஏற்பட வாய்ப்புள்ளது."
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray carbosulfan 400 ml/ac or cartap hydrochloride 600 g/ac during morning or evening.",
+        "action_ta": "காலை அல்லது மாலை நேரங்களில் கார்போல்ஃபான் 400 மி.லி/ஏக்கர் அல்லது கார்டாப் ஹைட்ரோகுளோரைடு 600 கிராம்/ஏக்கர் தெளிக்கவும்.",
+        "reason": "Leaf folder and stem borer infestation found.",
+        "reason_ta": "இலைச் சுருட்டுப் புழு மற்றும் தண்டுப் துளைப் புழு தாக்குதல் காணப்படுகிறது."
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": "harvesting",
+        "priority": "low",
+        "category": "harvest",
+        "action": "Harvest matured paddy crops and store in safe places.",
+        "action_ta": "முதிர்ந்த நெற்பயிர்களை அறுவடை செய்து பாதுகாப்பான இடங்களில் சேமிக்கவும்.",
+        "reason": "Crop maturity.",
+        "reason_ta": "பயிர்கள் முதிர்ச்சியடைந்துள்ளன."
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": "planting",
+        "priority": "medium",
+        "category": "planting",
+        "action": "Apply Azospirillum 2.5 Kg mixed with 25 kg of soil for nursery land preparation.",
+        "action_ta": "நாற்றுப் படுக்கை தயாரிப்பிற்கு 25 கிலோ மண்ணுடன் 2.5 கிலோ அசோஸ்பைரில்லம் கலந்து பயன்படுத்தவும்.",
+        "reason": "To prevent soil borne diseases and ensure better seedling establishment.",
+        "reason_ta": "மண்ணில் உதிರುವ நோய்களைத் தடுக்கவும் நாற்றுகள் சிறப்பாக வளரவும்."
+      },
+      {
+        "crop": "Sugarcane",
+        "crop_ta": "கரும்பு",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray imidacloprid 17.8 SL 0.6 ml/l or carbendazim 1.0 g/l.",
+        "action_ta": "இமிடாக்ளோப்ரிட் 17.8 SL 0.6 மி.லி/லிட்டர் அல்லது கார்பெண்டazim 1.0 கிராம்/லிட்டர் தெளிக்கவும்.",
+        "reason": "Mealy bug and pokkahboeng infection identified.",
+        "reason_ta": "மாவுப்பூச்சி மற்றும் போக்காபோங் நோய்த்தொற்று கண்டறியப்பட்டுள்ளது."
+      },
+      {
+        "crop": "Sugarcane",
+        "crop_ta": "கரும்பு",
+        "stage": "vegetative",
+        "priority": "medium",
+        "category": "fertilizer",
+        "action": "Spray TNAU sugarcane Booster at 45, 60, and 75 days after planting (1kg, 1.5kg, 2kg respectively) with sticking agent.",
+        "action_ta": "நடவு செய்த 45, 60 மற்றும் 75 நாட்களில் முறையே 1 கிலோ, 1.5 கிலோ மற்றும் 2 கிலோ TNAU கரும்பு பூஸ்டரை ஒட்டும் agent-உடன் தெளிக்கவும்.",
+        "reason": "To provide nutrients and growth regulators.",
+        "reason_ta": "ஊட்டச்சத்துக்கள் மற்றும் வளர்ச்சி ஊக்கிகளை வழங்க."
+      },
+      {
+        "crop": "Coconut",
+        "crop_ta": "தென்னை",
+        "stage": null,
+        "priority": "medium",
+        "category": "pest",
+        "action": "Install yellow sticky traps on palm trunks to trap adult whiteflies.",
+        "action_ta": "பெரிய வெள்ளை ஈக்களைக் கட்டுப்படுத்த தென்னை மரத் தண்டுகளில் மஞ்சள் ஒட்டும் பொறிகளை நிறுவவும்.",
+        "reason": "Control of adult whiteflies.",
+        "reason_ta": "வெள்ளை ஈக்களைக் கட்டுப்படுத்த."
+      },
+      {
+        "crop": "Coconut",
+        "crop_ta": "தென்னை",
+        "stage": null,
+        "priority": "medium",
+        "category": "pest",
+        "action": "Encourage buildup of parasitoids (Encarsia sp.) and reintroduce parasitized pupae.",
+        "action_ta": "பாராசைட்டாய்டுகளின் (Encarsia sp.) எண்ணிக்கையை அதிகரிக்கவும் மற்றும் பாதிக்கப்பட்ட பியூபேக்களை மீண்டும் அறிமுகப்படுத்தவும்.",
+        "reason": "Biological control of whitefly outbreak.",
+        "reason_ta": "வெள்ளை ஈ தாக்குதலை உயிரியல் முறையில் கட்டுப்படுத்த."
+      },
+      {
+        "crop": "Coconut",
+        "crop_ta": "தென்னை",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray neem oil 10 ml/lit or azadirachtin 2.0 ml/lit with 1.0 ml sticking agent.",
+        "action_ta": "வேப்ப எண்ணெய் 10 மி.லி/லிட்டர் அல்லது அசாடிராக்டின் 2.0 மி.லி/லிட்டரை 1.0 மி.லி ஒட்டும் agent-உடன் தெளிக்கவும்.",
+        "reason": "Severe whitefly infestation.",
+        "reason_ta": "வெள்ளை ஈ தாக்குதல் கடுமையாக இருக்கும் போது."
+      },
+      {
+        "crop": "Coconut",
+        "crop_ta": "தென்னை",
+        "stage": null,
+        "priority": "medium",
+        "category": "irrigation",
+        "action": "Apply coconut husks, dried leaves, or coir pith in the basin around palms.",
+        "action_ta": "தென்னை மரத்தைச் சுற்றியுள்ள வட்டப்பகுதிகளில் தென்னை நார், காய்ந்த இலைகள் அல்லது தேங்காய் நார் கழிவுகளைப் பயன்படுத்தவும்.",
+        "reason": "Soil moisture conservation during summer.",
+        "reason_ta": "கோடைக்காலத்தில் மண்ணின் ஈரப்பதத்தைத் தக்கவைக்க."
+      },
+      {
+        "crop": "Banana",
+        "crop_ta": "வாழை",
+        "stage": null,
+        "priority": "high",
+        "category": "disease",
+        "action": "Apply Bacillus subtilis and Trichoderma viride @ 2.5 kg/ha or drench with Bacillus subtilis 5 ml/litre.",
+        "action_ta": "பேசிலஸ் சப்டிலிஸ் மற்றும் டிரைக்கோடெர்மா விரிடே @ 2.5 கிலோ/ஹெக்டேர் பயன்படுத்தவும் அல்லது பேசிலஸ் சப்டிலிஸ் 5 மி.லி/லிட்டர் கரைசலை வேர் பகுதியில் ஊற்றவும்.",
+        "reason": "To control wilt in banana.",
+        "reason_ta": "வாழை வாடல் நோயைக் கட்டுப்படுத்த."
+      },
+      {
+        "crop": "Banana",
+        "crop_ta": "வாழை",
+        "stage": "vegetative",
+        "priority": "medium",
+        "category": "fertilizer",
+        "action": "Spray micronutrients at 3, 5, and 7 months after planting.",
+        "action_ta": "நடவு செய்த 3, 5 மற்றும் 7 மாதங்களில் நுண் ஊட்டச்சத்துக்களைத் தெளிக்கவும்.",
+        "reason": "To overcome micronutrient deficiency and improve fruit quality.",
+        "reason_ta": "நுண் ஊட்டச்சத்து குறைபாட்டை நீக்கி பழத்தின் தரத்தை மேம்படுத்த."
+      }
+    ]
+  },
+  "error": null
+}

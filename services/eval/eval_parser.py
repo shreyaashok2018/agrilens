@@ -43,6 +43,10 @@ import time
 from pathlib import Path
 from typing import Any
 
+# Load .env before anything else (handles spaces around = correctly)
+from dotenv import load_dotenv
+load_dotenv(Path(__file__).parent / ".env")
+
 import fitz  # PyMuPDF — pip install pymupdf
 
 # ── Path setup ────────────────────────────────────────────────────────────────
@@ -96,6 +100,12 @@ def extract_text_local(pdf_path: Path) -> str:
 
 # ── LLM call dispatchers ──────────────────────────────────────────────────────
 
+_GOOGLE_CALL_TIMEOUT_MS = 120_000  # 2 min — a hung request (observed once, no
+# apparent cause in the PDF itself) would otherwise block a background run
+# indefinitely; the existing 429 retry loop only ever sleeps up to 60s total,
+# so anything longer than this is a stuck call, not a slow-but-alive one.
+
+
 def _call_google(cfg: LLMConfig, prompt: str) -> tuple[dict, int, int]:
     """Returns (parsed_dict, input_tokens, output_tokens)."""
     import os
@@ -119,6 +129,7 @@ def _call_google(cfg: LLMConfig, prompt: str) -> tuple[dict, int, int]:
     config_kwargs: dict[str, Any] = {
         "system_instruction": SYSTEM_PROMPT,
         "response_mime_type": "application/json",
+        "http_options": types.HttpOptions(timeout=_GOOGLE_CALL_TIMEOUT_MS),
         **{k: v for k, v in gen_kwargs.items()},
     }
     if thinking_budget is not None:
@@ -287,6 +298,23 @@ _DISPATCH = {
 
 # ── Per-bulletin evaluation ───────────────────────────────────────────────────
 
+# Every model's parsed output is saved here, independent of the metrics CSV.
+# If a bug in the SCORING logic surfaces later (as the aggregation bug did),
+# the already-paid-for LLM outputs can be re-scored from disk with zero
+# additional API cost instead of re-running the whole eval.
+PARSED_OUTPUTS_DIR = RESULTS_DIR / "parsed_outputs"
+
+
+def _save_parsed_output(model_name: str, bulletin_stem: str, parsed: dict,
+                        error: str | None) -> None:
+    out_dir = PARSED_OUTPUTS_DIR / model_name
+    out_dir.mkdir(parents=True, exist_ok=True)
+    payload = {"parsed": parsed, "error": error or None}
+    (out_dir / f"{bulletin_stem}.json").write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+
+
 def eval_one(
     pdf_path:   Path,
     gold:       dict,
@@ -298,17 +326,43 @@ def eval_one(
     prompt = PARSE_PROMPT.format(text=bulletin_text[:14000])
 
     call_fn = _DISPATCH[cfg.provider]
-    t0 = time.perf_counter()
-    try:
-        parsed, in_tok, out_tok = call_fn(cfg, prompt)
-        error = None
-    except Exception as exc:  # noqa: BLE001
-        log.error("  %s failed on %s: %s", cfg.name, pdf_path.name, exc)
-        parsed, in_tok, out_tok = {}, 0, 0
-        error = str(exc)
-    latency_ms = (time.perf_counter() - t0) * 1000
+    # gemma-4-31b's errors say "upstream_provider_shared_pool" — a pool
+    # shared across ALL OpenRouter users, more persistent than Groq's
+    # per-account limit — so it gets the most patient schedule.
+    if cfg.provider == "openrouter":
+        max_retries, backoff_base = 8, 45
+    elif cfg.provider == "groq":
+        max_retries, backoff_base = 6, 30
+    else:
+        max_retries, backoff_base = 3, 20
+    call_elapsed_s = 0.0  # actual API call time only — excludes retry sleep()
+    for attempt in range(max_retries):
+        t_call = time.perf_counter()
+        try:
+            parsed, in_tok, out_tok = call_fn(cfg, prompt)
+            call_elapsed_s += time.perf_counter() - t_call
+            error = None
+            break
+        except Exception as exc:  # noqa: BLE001
+            call_elapsed_s += time.perf_counter() - t_call
+            exc_str = str(exc)
+            if "429" in exc_str and attempt < max_retries - 1:
+                wait = backoff_base * (attempt + 1)
+                log.warning("  %s rate-limited on %s — retry in %ds", cfg.name, pdf_path.name, wait)
+                time.sleep(wait)  # deliberately NOT counted in latency_ms
+            else:
+                log.error("  %s failed on %s: %s", cfg.name, pdf_path.name, exc)
+                parsed, in_tok, out_tok = {}, 0, 0
+                error = exc_str
+                break
+    latency_ms = call_elapsed_s * 1000
 
     cost = cfg.cost_usd(in_tok, out_tok)
+
+    # Persist the parsed output immediately — this is the expensive artifact;
+    # everything below (judge calls, metric scoring) can be redone later for
+    # free by reloading this file, so a scoring bug never means re-paying.
+    _save_parsed_output(cfg.name, pdf_path.stem, parsed, error)
 
     # Validate JSON: re-serialise parsed to get the raw string back if needed
     raw_text = json.dumps(parsed) if parsed else ""
@@ -369,6 +423,36 @@ CSV_FIELDNAMES = [
     "cost_usd", "latency_ms", "error",
 ]
 
+# Aggregated (mean_*) in the summary CSV — must stay numeric even after a
+# round-trip through csv.DictReader, which returns every field as a string.
+NUMERIC_KEYS = [
+    "json_valid", "schema_adherence", "crop_recall", "crop_precision",
+    "field_accuracy", "action_jaccard", "action_similarity_02",
+    "livestock_recall", "tamil_quality_score",
+    "hallucination_rate",  # was missing — computed per-row but never summarized
+    "cost_usd", "latency_ms",
+]
+
+
+def _coerce_numeric(row: dict) -> dict:
+    """Casts NUMERIC_KEYS fields back to float after a CSV round-trip.
+
+    Without this, a row loaded from disk (e.g. a model skipped this run
+    because it was already complete) fails `isinstance(v, (int, float))` in
+    the aggregation step below — silently excluding it from mean_* even
+    though its raw data is intact. That looked like the CSV "losing" a
+    model's results whenever a later run only asked for OTHER models.
+    """
+    for k in NUMERIC_KEYS:
+        v = row.get(k, "")
+        if v == "":
+            continue
+        try:
+            row[k] = float(v)
+        except (TypeError, ValueError):
+            pass  # leave non-numeric junk as-is; the isinstance check below still guards it
+    return row
+
 
 def run(models: list[LLMConfig], limit: int | None = None, use_judge: bool = True) -> None:
     pdfs_dir  = THIS_DIR / GOLDEN_PDFS_DIR
@@ -401,11 +485,29 @@ def run(models: list[LLMConfig], limit: int | None = None, use_judge: bool = Tru
             log.warning("Judge disabled: %s", exc)
 
     out_path = RESULTS_DIR / "results_parser.csv"
-    rows: list[dict] = []
 
-    with out_path.open("w", newline="", encoding="utf-8") as f:
+    # ── Load existing results to skip already-completed (bulletin, model) pairs ─
+    # This prevents re-running successful rows when adding new models or retrying.
+    existing_ok: set[tuple[str, str]] = set()
+    existing_rows: list[dict] = []
+    if out_path.exists():
+        with out_path.open(encoding="utf-8") as ef:
+            for row in csv.DictReader(ef):
+                row = _coerce_numeric(row)
+                existing_rows.append(row)
+                if not row.get("error"):
+                    existing_ok.add((row["bulletin"], row["model"]))
+        log.info("Loaded %d existing rows (%d successful, will skip those)",
+                 len(existing_rows), len(existing_ok))
+
+    rows: list[dict] = list(existing_rows)
+
+    # Append new results; write header only if file is new
+    file_mode = "a" if out_path.exists() else "w"
+    with out_path.open(file_mode, newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=CSV_FIELDNAMES)
-        writer.writeheader()
+        if file_mode == "w":
+            writer.writeheader()
 
         for pdf_path in pdf_files:
             json_path = jsons_dir / (pdf_path.stem + ".json")
@@ -417,28 +519,55 @@ def run(models: list[LLMConfig], limit: int | None = None, use_judge: bool = Tru
                 gold = json.load(jf)
 
             for cfg in models:
+                if (pdf_path.stem, cfg.name) in existing_ok:
+                    log.info("  %-30s  →  %s [SKIP — already done]", pdf_path.name, cfg.name)
+                    continue
                 log.info("  %-30s  →  %s", pdf_path.name, cfg.name)
                 row = eval_one(pdf_path, gold, cfg, judge_client)
                 writer.writerow(row)
                 rows.append(row)
                 f.flush()  # write incrementally — survive crashes
+                # Pacing gap between calls to free-tier providers. OpenRouter's
+                # gemma-4-31b errors say "upstream_provider_shared_pool" — a
+                # pool shared across ALL OpenRouter users, not just our own
+                # request rate, so it gets the longer gap; Groq's errors were
+                # our own per-account rate limit, which slower pacing directly
+                # helps more reliably.
+                if cfg.provider == "groq":
+                    time.sleep(5)
+                elif cfg.provider == "openrouter":
+                    time.sleep(10)
 
     log.info("Results saved: %s", out_path)
 
     # ── Aggregate summary ──────────────────────────────────────────────────
     import statistics as stats
 
-    numeric_keys = [
-        "json_valid", "schema_adherence", "crop_recall", "crop_precision",
-        "field_accuracy", "action_jaccard", "action_similarity_02",
-        "livestock_recall", "tamil_quality_score",
-        "cost_usd", "latency_ms",
-    ]
+    # A retried (bulletin, model) pair appends a NEW row rather than replacing
+    # the old (failed) one — results_parser.csv is append-only by design, so
+    # retries accumulate. Keep only the latest attempt per pair for scoring,
+    # or a retry that fixes a 429 would still get averaged in with its own
+    # stale failure (inflating n_bulletins/n_errors past the true 30).
+    latest_by_pair: dict[tuple[str, str], dict] = {}
+    for r in rows:
+        latest_by_pair[(r["bulletin"], r["model"])] = r
+    rows = list(latest_by_pair.values())
+
     agg_path = RESULTS_DIR / "results_parser_agg.csv"
-    agg_fields = ["model"] + [f"mean_{k}" for k in numeric_keys] + ["n_bulletins", "n_errors"]
+    agg_fields = ["model"] + [f"mean_{k}" for k in NUMERIC_KEYS] + ["n_bulletins", "n_errors"]
+
+    # Load any existing agg rows (e.g. manually added baselines) so we don't overwrite them
+    existing_agg: dict[str, dict] = {}
+    if agg_path.exists():
+        with agg_path.open(encoding="utf-8") as eaf:
+            for agg_row in csv.DictReader(eaf):
+                existing_agg[agg_row["model"]] = agg_row
 
     from itertools import groupby
     sorted_rows = sorted(rows, key=lambda r: r["model"])
+
+    # Models computed in this run
+    computed_models: set[str] = set()
 
     with agg_path.open("w", newline="", encoding="utf-8") as af:
         agg_writer = csv.DictWriter(af, fieldnames=agg_fields)
@@ -446,12 +575,19 @@ def run(models: list[LLMConfig], limit: int | None = None, use_judge: bool = Tru
         for model_name, group in groupby(sorted_rows, key=lambda r: r["model"]):
             grp = list(group)
             agg_row: dict[str, Any] = {"model": model_name}
-            for k in numeric_keys:
+            for k in NUMERIC_KEYS:
                 vals = [r[k] for r in grp if isinstance(r[k], (int, float)) and r[k] == r[k]]
                 agg_row[f"mean_{k}"] = round(stats.mean(vals), 4) if vals else ""
             agg_row["n_bulletins"] = len(grp)
             agg_row["n_errors"]    = sum(1 for r in grp if r["error"])
             agg_writer.writerow(agg_row)
+            computed_models.add(model_name)
+
+        # Preserve existing agg rows for models NOT recomputed this run
+        for model_name, agg_row in existing_agg.items():
+            if model_name not in computed_models:
+                agg_writer.writerow(agg_row)
+                log.info("Preserved existing agg row for %s (not rerun this session)", model_name)
 
     log.info("Aggregate summary saved: %s", agg_path)
 

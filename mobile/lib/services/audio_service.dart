@@ -89,10 +89,9 @@ class AudioService {
   Future<void> playTtsAudio(Uint8List audioBytes,
       {String mimeType = 'audio/mpeg'}) async {
     if (kIsWeb) {
-      // Web: data URI — no filesystem needed
-      final uri = Uri.dataFromBytes(audioBytes, mimeType: mimeType);
-      await _player.setAudioSource(AudioSource.uri(uri));
-      await _player.play();
+      // Web: play via a native <audio> element (platform_file_web) —
+      // just_audio's web backend replayed the opening of each clip.
+      await pf.playAudioBytes(audioBytes, mimeType);
       return;
     }
 
@@ -111,9 +110,13 @@ class AudioService {
     });
   }
 
-  Future<void> stopPlayback() => _player.stop();
+  Future<void> stopPlayback() async {
+    if (kIsWeb) pf.stopAudio();
+    await _playerInstance?.stop();
+  }
 
   Future<void> dispose() async {
+    if (kIsWeb) pf.stopAudio();
     await _recorderInstance?.dispose();
     await _playerInstance?.dispose();
   }

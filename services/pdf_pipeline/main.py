@@ -151,4 +151,12 @@ def run_pipeline() -> dict:
 if __name__ == "__main__":
     result = run_pipeline()
     print(json.dumps(result, indent=2))
-    sys.exit(0 if result.get("status") in ("success", "skipped_duplicate") else 1)
+    # "skipped" (this file's own no-op status — see run_pipeline above) was
+    # never actually returned as "skipped_duplicate"; that string didn't
+    # match anything this function returns, so every no-op run (nothing new
+    # to parse — the common case, since the bulletin only changes ~daily but
+    # this runs every 6h) exited 1 and was reported as a CI failure even
+    # though nothing was wrong. "parsed_with_errors" is a genuine partial
+    # failure (Gemini ran but the result had a parse_error) and stays
+    # excluded so CI still surfaces it.
+    sys.exit(0 if result.get("status") in ("success", "skipped") else 1)

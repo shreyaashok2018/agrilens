@@ -1,0 +1,191 @@
+{
+  "parsed": {
+    "district": "Vellore",
+    "bulletin_no": "017/2026",
+    "bulletin_date": "2026-02-27",
+    "forecast_period": "28.02.2026-04.03.2026",
+    "livestock_advisories": [
+      {
+        "animal": "small_ruminants",
+        "animal_ta": "ஆடுகள்",
+        "priority": "medium",
+        "category": "nutrition",
+        "action": "Supplement ewes ready for mating with leguminous fodder, energy-rich fodder, mineral mixtures, and vitamins (flushing).",
+        "action_ta": "கர்ப்பமளிக்கத் தயாராக உள்ள பெண் ஆடுகளுக்குப் புரதச்சத்து தீவனம், ஆற்றல் மிகுந்த தீவனம், தாது உப்புக்கள் மற்றும் வைட்டமின்களை வழங்கவும்.",
+        "reason": "To prepare ewes for mating (flushing).",
+        "reason_ta": "கர்ப்பமளிக்கும் திறனை மேம்படுத்த (பிளஷிங்)."
+      },
+      {
+        "animal": "poultry",
+        "animal_ta": "கோழிகள்",
+        "priority": "medium",
+        "category": "hygiene",
+        "action": "Provide wholesome, clean drinking water and ensure it meets drinking water standards.",
+        "action_ta": "கோழிகளுக்குத் தூய்மையான மற்றும் தரமான குடிநீரை வழங்கவும்.",
+        "reason": "To maintain poultry health and hygiene.",
+        "reason_ta": "கோழிகளின் ஆரோக்கியம் மற்றும் சுகாதாரத்தைப் பராமரிக்க."
+      },
+      {
+        "animal": "cattle",
+        "animal_ta": "மாடுகள்",
+        "priority": "medium",
+        "category": "nutrition",
+        "action": "Supplement dairy cattle with mineral mixtures.",
+        "action_ta": "பால் மாடுகளுக்குத் தாது உப்புக்கலவையை வழங்கவும்.",
+        "reason": "To enhance milk production.",
+        "reason_ta": "பால் உற்பத்தியை அதிகரிக்க."
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பொதுவான கால்நடைகள்",
+        "priority": "high",
+        "category": "disease",
+        "action": "Immediately deworm grazing animals showing jaw edema and pale eye mucosa.",
+        "action_ta": "தாடை வீக்கம் மற்றும் வெளிறிய கண் சவ்வுகளைக் கொண்ட மேய்ச்சல் விலங்குகளுக்கு உடனடியாகப் புழு நீக்கம் செய்யவும்.",
+        "reason": "Presence of parasitic infection symptoms.",
+        "reason_ta": "புழுத் தொற்று அறிகுறிகள் காணப்படுவதால்."
+      },
+      {
+        "animal": "pig",
+        "animal_ta": "பன்றிகள்",
+        "priority": "high",
+        "category": "management",
+        "action": "Use heaters at appropriate temperatures for piglets.",
+        "action_ta": "குட்டிகளுக்குப் பொருத்தமான வெப்பநிலையில் வெப்பமூட்டிகளைப் பயன்படுத்தவும்.",
+        "reason": "To prevent piglet mortality during this season.",
+        "reason_ta": "இந்தக் காலக்கட்டத்தில் பன்றிக்குட்டிகளின் இறப்பைத் தடுக்க."
+      },
+      {
+        "animal": "small_ruminants",
+        "animal_ta": "ஆடுகள்",
+        "priority": "low",
+        "category": "management",
+        "action": "Allow sheep for mating this month.",
+        "action_ta": "இந்த மாதத்தில் ஆடுகளைக் கர்ப்பமளிக்க அனுமதிக்கலாம்.",
+        "reason": "Current month is conducive for breeding in sheep.",
+        "reason_ta": "இந்த மாதம் ஆடுகளின் இனப்பெருக்கத்திற்கு உகந்த காலமாகும்."
+      },
+      {
+        "animal": "small_ruminants",
+        "animal_ta": "கன்றுகள்/ஆடுகள்",
+        "priority": "medium",
+        "category": "poisoning",
+        "action": "Do not allow ruminants to graze in dew-laden grass before sunrise.",
+        "action_ta": "சூரிய உதயத்திற்கு முன் பனி படிந்த புற்களைக் கால்நடைகள் மேய அனுமதிக்க வேண்டாம்.",
+        "reason": "Risk of poisoning/illness from dew-laden grass.",
+        "reason_ta": "பனி படிந்த புற்களால் ஏற்படும் பாதிப்புகளைத் தவிர்க்க."
+      },
+      {
+        "animal": "rabbit",
+        "animal_ta": "முயல்கள்",
+        "priority": "low",
+        "category": "management",
+        "action": "Allow mating and follow necessary reproductive management.",
+        "action_ta": "முயல்களைக் கர்ப்பமளிக்க அனுமதிக்கவும் மற்றும் முறையான இனப்பெருக்க மேலாண்மையைப் பின்பற்றவும்.",
+        "reason": "Conducive environment leads to more bunnies during these months.",
+        "reason_ta": "தற்போதைய சூழல் முயல்கள் அதிகக் குட்டிகளை ஈன்றெடுக்க உகந்தது."
+      },
+      {
+        "animal": "poultry",
+        "animal_ta": "கோழிகள்",
+        "priority": "medium",
+        "category": "management",
+        "action": "Provide artificial heat (1 watt/chick or coal brooder for 200 chicks) for first 2 weeks.",
+        "action_ta": "முதல் 2 வாரங்களுக்குக் குஞ்சுகளுக்குக் செயற்கை வெப்பத்தை வழங்கவும்.",
+        "reason": "Necessary for chick survival in early age.",
+        "reason_ta": "ஆரம்பக் காலக் குஞ்சுகளின் உயிர்வாழ்தலுக்குத் தேவை."
+      }
+    ],
+    "crop_advisories": [
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray carbosulfan 400 ml/ac or cartap hydrochloride 600 g/ac during morning or evening.",
+        "action_ta": "காலை அல்லது மாலை நேரங்களில் கார்போல்ஃபான் 400 மி.லி/ஏக்கர் அல்லது கார்டாப் ஹைட்ரோகுளோரைடு 600 கி/ஏக்கர் தெளிக்கவும்.",
+        "reason": "Leaf folder and stem borer infestation due to weather.",
+        "reason_ta": "வானிலை காரணமாக இலை சுருட்டு மற்றும் தண்டு துளை🐛 தாக்குதல் காணப்படுகிறது."
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray chlorpyriphos 20% EC 500 ml/ac or phosalone 35 EC 600 ml/ac.",
+        "action_ta": "குளோர்பைரிபாஸ் 20% EC 500 மி.லி/ஏக்கர் அல்லது போசலோன் 35 EC 600 மி.லி/ஏக்கர் தெளிக்கவும்.",
+        "reason": "Gall midge infestation due to weather.",
+        "reason_ta": "வானிலை காரணமாகத் தண்டுப் பூச்சி (Gall midge) தாக்குதல் காணப்படுகிறது."
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray dinotefuran 20 SG @ 80 g/ac, pymetrozine 50% WG @ 120 g/ac, or thiamethoxam 25 WG @ 40 g/ac with wetting agent.",
+        "action_ta": "டைனோடெபுரான் 20 SG 80 கி/ஏக்கர், பைமெட்ரோசின் 50% WG 120 கி/ஏக்கர் அல்லது தியாமெத்தாக்சம் 25 WG 40 கி/ஏக்கரை ஒட்டும் agent உடன் தெளிக்கவும்.",
+        "reason": "Brown plant leafhopper infestation causing hopper burn.",
+        "reason_ta": "பழுப்புப் plant leafhopper தாக்குதலால் இலைகள் கருகும் நிலை காணப்படுகிறது."
+      },
+      {
+        "crop": "Sugarcane",
+        "crop_ta": "கரும்பு",
+        "stage": "planting",
+        "priority": "high",
+        "category": "pest",
+        "action": "Treat setts with carbendazim 50 WP @ 2 g/lit (30 min) and imidacloprid 70 WS @ 1.5 ml/lit (5 min).",
+        "action_ta": "நடவு செய்யும் முன் கரும்புத் துண்டுகளை கார்பெண்டாசிம் 50 WP 2 கி/லி (30 நிமி) மற்றும் இமிடாக்ளோப்ரிட் 70 WS 1.5 மி.லி/லி (5 நிமி) கொண்டு சிகிச்சை அளிக்கவும்.",
+        "reason": "Crown mealy bug and pokkahboeng disease observed.",
+        "reason_ta": "கரும்புத் தண்டுப் பூச்சி மற்றும் போக்காபோங் நோய் தாக்குதல் காணப்படுகிறது."
+      },
+      {
+        "crop": "Sugarcane",
+        "crop_ta": "கரும்பு",
+        "stage": "vegetative",
+        "priority": "medium",
+        "category": "pest",
+        "action": "Spray imidacloprid 17.8 SL, chlorantraniliprole 18.5 SC, clothianidin 50 WDG, spirotetramet 150 OD, or flonicamid 50% WG on field borders.",
+        "action_ta": "வயல் ஓரங்களில் இமிடாக்ளோப்ரிட், குளோரான்ட்ரானிலிப்ரோல், குளோதியानिடின், ஸ்பைரோடெட்ராமெட் அல்லது ஃபுளோனிகாமிட் தெளிக்கவும்.",
+        "reason": "Prophylactic measure for crown mealy bug in endemic areas.",
+        "reason_ta": "தண்டுப் பூச்சித் தாக்குதலைத் தடுக்க முன்னெச்சரிக்கை நடவடிக்கையாகத் தெளிக்கவும்."
+      },
+      {
+        "crop": "Sugarcane",
+        "crop_ta": "கரும்பு",
+        "stage": null,
+        "priority": "high",
+        "category": "disease",
+        "action": "Spray carbendazim 50 WP @ 2 g/lit or propiconazole 25 EC @ 2 ml/lit + sticking agent 3 times at 20-day intervals.",
+        "action_ta": "கார்பெண்டாசிம் 50 WP 2 கி/லி அல்லது புரோபிகோனசோல் 25 EC 2 மி.லி/லி மற்றும் ஒட்டும் agent-ஐ 20 நாட்கள் இடைவெளியில் 3 முறை தெளிக்கவும்.",
+        "reason": "To control Pokkahboeng disease.",
+        "reason_ta": "போக்காபோங் நோயைக் கட்டுப்படுத்த."
+      },
+      {
+        "crop": "Banana",
+        "crop_ta": "வாழை",
+        "stage": null,
+        "priority": "medium",
+        "category": "disease",
+        "action": "Apply Bacillus subtilis and Trichoderma viride @ 1 kg/acre or drench with Bacillus subtilis 5 ml/litre.",
+        "action_ta": "பேசில்லஸ் சப்டிலிஸ் மற்றும் டிரைக்கோடெர்மா விரிடே 1 கி.கி/ஏக்கர் இடவும் அல்லது பேசில்லஸ் சப்டிலிஸ் 5 மி.லி/லிடரை வேர் பகுதியில் ஊற்றவும்.",
+        "reason": "To control wilt in banana.",
+        "reason_ta": "வாழை வாடல் நோயைக் கட்டுப்படுத்த."
+      },
+      {
+        "crop": "Coconut",
+        "crop_ta": "தென்னை",
+        "stage": null,
+        "priority": "medium",
+        "category": "pest",
+        "action": "Spray Neem oil @ 3%.",
+        "action_ta": "3% வேப்ப எண்ணெய் தெளிக்கவும்.",
+        "reason": "Possibility of Rugose Spiraling whitefly infestation.",
+        "reason_ta": "ருகோஸ் ஸ்பைரலிங் வெள்ளை ஈ தாக்குதல் ஏற்பட வாய்ப்புள்ளது."
+      }
+    ]
+  },
+  "error": null
+}

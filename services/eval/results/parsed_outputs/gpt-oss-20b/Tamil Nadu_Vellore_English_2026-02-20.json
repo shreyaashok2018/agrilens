@@ -1,0 +1,160 @@
+{
+  "parsed": {
+    "district": "Vellore",
+    "bulletin_no": "015/2026",
+    "bulletin_date": "2026-02-20",
+    "forecast_period": "21.02.2026-25.02.2026",
+    "livestock_advisories": [
+      {
+        "animal": "general",
+        "animal_ta": "பொது",
+        "priority": "medium",
+        "category": "management",
+        "action": "Do not allow livestock to graze early morning during inclement weather.",
+        "action_ta": "மழை அல்லது குளிர் காலத்தில் காலை நேரத்தில் மிருகங்களை மேய்ச்சலில் அனுமதிக்க வேண்டாம்.",
+        "reason": "Inclement weather increases risk of cold stress.",
+        "reason_ta": "மழை அல்லது குளிர் காலம் மிருகங்களில் குளிர் அழுத்தத்தை அதிகரிக்கிறது."
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பொது",
+        "priority": "medium",
+        "category": "nutrition",
+        "action": "Warm drinking water to body temperature to prevent cold stress.",
+        "action_ta": "குளிர் நீரால் மிருகங்களுக்கு உடல் வெப்பநிலை ஏற்படாமல், உடல் வெப்பநிலைக்கு சமமான சூடான நீரை வழங்கவும்.",
+        "reason": "Cold water causes body temperature drop.",
+        "reason_ta": "குளிர் நீர் மிருகங்களின் உடல் வெப்பநிலையை குறைக்கிறது."
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பொது",
+        "priority": "medium",
+        "category": "nutrition",
+        "action": "Provide vitamin and mineral supplements during cold weather.",
+        "action_ta": "குளிர் காலத்தில் மிருகங்களுக்கு வைட்டமின் மற்றும் கனிமச்சத்து கூடுதல் வழங்கவும்.",
+        "reason": "Cold weather reduces nutrient absorption.",
+        "reason_ta": "குளிர் காலம் ஊட்டச்சத்து உறிஞ்சலை குறைக்கிறது."
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பொது",
+        "priority": "high",
+        "category": "hygiene",
+        "action": "House pregnant animals in clean dry shelters, cover side walls to protect from clod stress.",
+        "action_ta": "கர்ப்பிணி மிருகங்களை சுத்தமான, உலர்ந்த குடிசையில் வைக்கவும், பக்க சுவர்களை மூடி குளிர் அழுத்தத்திலிருந்து பாதுகாக்கவும்.",
+        "reason": "Clod stress can cause complications during parturition.",
+        "reason_ta": "குளிர் அழுத்தம் பிரசவத்தில் சிக்கல்களை ஏற்படுத்தலாம்."
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பொது",
+        "priority": "medium",
+        "category": "management",
+        "action": "Provide adequate bedding in calf shed to prevent clod stress.",
+        "action_ta": "கன்றின் குடிசையில் போதுமான படுக்கை பொருட்களை வழங்கி குளிர் அழுத்தத்தைத் தடுக்கும்.",
+        "reason": "Clod stress harms young stock.",
+        "reason_ta": "குளிர் அழுத்தம் இளம் மிருகங்களுக்கு தீங்கு செய்கிறது."
+      },
+      {
+        "animal": "rabbit",
+        "animal_ta": "முயல்",
+        "priority": "medium",
+        "category": "management",
+        "action": "Allow rabbit mating now; follow reproductive management practices.",
+        "action_ta": "முயல்களை இப்போது இணைக்க அனுமதித்து, இனப்பெருக்க மேலாண்மை நடைமுறைகளை பின்பற்றவும்.",
+        "reason": "Conductive environment promotes breeding.",
+        "reason_ta": "சூழல் இனப்பெருக்கத்தை ஊக்குவிக்கிறது."
+      },
+      {
+        "animal": "pig",
+        "animal_ta": "பன்றி",
+        "priority": "high",
+        "category": "heat_stress",
+        "action": "Protect newborn piglets from cold drafts.",
+        "action_ta": "புதிய பிறந்த பன்றி குட்டிகளை குளிர் காற்றிலிருந்து பாதுகாக்கவும்.",
+        "reason": "Cold drafts cause heat stress in piglets.",
+        "reason_ta": "குளிர் காற்று பன்றி குட்டிகளில் வெப்ப அழுத்தத்தை ஏற்படுத்தும்."
+      }
+    ],
+    "crop_advisories": [
+      {
+        "crop": "Rice",
+        "crop_ta": "அரிசி",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray carbosulfan 400 ml/ac or cartap hydrochloride 600 g/ac in rice during morning/evening.",
+        "action_ta": "அரிசியில் காலை/மாலை நேரங்களில் கார்போசுல்ஃபன் 400 ml/ac அல்லது கார்டாப் ஹைட்ரோகுளோரைடு 600 g/ac தெளிக்கவும்.",
+        "reason": "Leaf folder and stem borer infestation due to weather.",
+        "reason_ta": "வானிலை காரணமாக இலை மடிப்பு மற்றும் தண்டு பூச்சி தொற்று ஏற்படுகிறது."
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "அரிசி",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Monitor rice fields; spray Chlorantraniliprole 18.5% 150 ml/ha if symptoms appear.",
+        "action_ta": "அரிசி வயல்களை கண்காணித்து, அறிகுறிகள் தோன்றினால் கிளோரான்ட்ரானிலிப்ரோல் 18.5% 150 ml/ha தெளிக்கவும்.",
+        "reason": "Weather may cause stem borer and leaf folder.",
+        "reason_ta": "வானிலை தண்டு பூச்சி மற்றும் இலை மடிப்பு ஏற்படலாம்."
+      },
+      {
+        "crop": "Groundnut",
+        "crop_ta": "பருப்பு",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Install pheromone traps 5 per acre; spray flubendiamide 120 g/ac or Quinalphos 500 ml/ac.",
+        "action_ta": "பருப்பு வயல்களில் 5 பேரோமோன் கண்ணிகள்/ac அமைத்து, ஃப்ளூபெண்டையமைடு 120 g/ac அல்லது குவினல்போஸ் 500 ml/ac தெளிக்கவும்.",
+        "reason": "Weather increases tobacco caterpillar risk.",
+        "reason_ta": "வானிலை புகையிலை பூச்சி அபாயத்தை அதிகரிக்கிறது."
+      },
+      {
+        "crop": "Blackgram",
+        "crop_ta": "பருப்பு",
+        "stage": null,
+        "priority": "medium",
+        "category": "disease",
+        "action": "Treat blackgram seeds with Trichoderma viride 4 g/kg or Pseudomonas fluorescens 10 g/kg before sowing.",
+        "action_ta": "கரும்பு விதைகளை விதைப்பு முன் டிரிசோடெர்மா வைரிடே 4 g/kg அல்லது ப்சூடோமோனாஸ் ஃபுளோரசென்ஸ் 10 g/kg கொண்டு சிகிச்சை செய்யவும்.",
+        "reason": "Prevent seed-borne diseases.",
+        "reason_ta": "விதை மூலம் பரவும் நோய்களைத் தடுக்கும்."
+      },
+      {
+        "crop": "Brinjal",
+        "crop_ta": "மிளகாய்",
+        "stage": "flowering",
+        "priority": "low",
+        "category": "general",
+        "action": "Apply 1.5% PPFM foliar spray at flowering to prevent flower drop and improve fruit quality.",
+        "action_ta": "மிளகாயில் மலர்ச்சி நேரத்தில் 1.5% PPFM இலை தெளிப்பு செய்து, மலர் விழுதலைத் தடுக்கும் மற்றும் பழ தரத்தை மேம்படுத்தவும்.",
+        "reason": "PPFM reduces premature flower drop.",
+        "reason_ta": "PPFM முன்கூட்டிய மலர் விழுதலைக் குறைக்கிறது."
+      },
+      {
+        "crop": "Banana",
+        "crop_ta": "வாழைப்பழம்",
+        "stage": null,
+        "priority": "high",
+        "category": "disease",
+        "action": "Spray carbendazim 1 g/l, propiconazole 1 ml/l, or mancozeb 2.5 g/l with sticking agent every 10-15 days.",
+        "action_ta": "வாழைப்பழத்தில் கார்பென்டசிம் 1 g/l, புரோபிகோனசில் 1 ml/l அல்லது மான்கோசெப் 2.5 g/l மற்றும் ஒட்டும் முகவர் 10-15 நாட்களுக்கு ஒருமுறை தெளிக்கவும்.",
+        "reason": "Weather favors sigatoka leaf spot.",
+        "reason_ta": "வானிலை சிகாடோக்கா இலைப் புள்ளி நோயை ஊக்குவிக்கிறது."
+      },
+      {
+        "crop": "Banana",
+        "crop_ta": "வாழைப்பழம்",
+        "stage": null,
+        "priority": "high",
+        "category": "disease",
+        "action": "Apply Bacillus subtilis 1 kg/ha and Paecilomyces lilacinus 1 kg/ha at 2, 4, 6 months.",
+        "action_ta": "பானாமா வில்ட் மற்றும் நெமாடோடு நோய்களை கட்டுப்படுத்த பாசில்லஸ் சப்டிலிஸ் 1 kg/ha மற்றும் பேசிலோமிசஸ் லிலாசினஸ் 1 kg/ha 2, 4, 6 மாதங்களில் தெளிக்கவும்.",
+        "reason": "Weather favors panama wilt and nematode.",
+        "reason_ta": "வானிலை பானாமா வில்ட் மற்றும் நெமாடோடு நோய்களை ஊக்குவிக்கிறது."
+      }
+    ]
+  },
+  "error": null
+}

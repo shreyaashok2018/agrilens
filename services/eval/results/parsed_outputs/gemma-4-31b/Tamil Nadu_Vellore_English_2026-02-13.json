@@ -1,0 +1,160 @@
+{
+  "parsed": {
+    "district": "Vellore",
+    "bulletin_no": "013/2026",
+    "bulletin_date": "2026-02-13",
+    "forecast_period": "14.02.2026-18.02.2026",
+    "livestock_advisories": [
+      {
+        "animal": "general",
+        "animal_ta": "பொது கால்நடைகள்",
+        "priority": "medium",
+        "category": "management",
+        "action": "Do not allow livestock for grazing in early morning hours.",
+        "action_ta": "அதிகாலை நேரங்களில் கால்நடைகளை மேய்ச்சலுக்கு அனுமதிக்க வேண்டாம்.",
+        "reason": "Inclement weather conditions.",
+        "reason_ta": "மோசமான வானிலை நிலவும் காலம்."
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பொது கால்நடைகள்",
+        "priority": "medium",
+        "category": "nutrition",
+        "action": "Warm drinking water to body temperature.",
+        "action_ta": "குடிநீரை உடல் வெப்பநிலைக்கு ஏற்ப வெப்பப்படுத்தி வழங்கவும்.",
+        "reason": "To avoid drop in body temperature.",
+        "reason_ta": "உடல் வெப்பநிலை குறைவதைத் தவிர்க்க."
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பொது கால்நடைகள்",
+        "priority": "low",
+        "category": "nutrition",
+        "action": "Provide vitamins and mineral supplementation.",
+        "action_ta": "வைட்டமின்கள் மற்றும் தாது உப்புக்களை வழங்கவும்.",
+        "reason": "To maintain good health during cold weather.",
+        "reason_ta": "குளிர் காலங்களில் ஆரோக்கியத்தைப் பராமரிக்க."
+      },
+      {
+        "animal": "cattle",
+        "animal_ta": "மாடுகள்",
+        "priority": "medium",
+        "category": "management",
+        "action": "House pregnant animals separately in clean dry shelter and cover side walls.",
+        "action_ta": "கர்ப்பிணி விலங்குகளை சுத்தமான உலர் கொட்டகையில் தனித்தனியாக வைத்து பக்கவாட்டுச் சுவர்களை மூடவும்.",
+        "reason": "Protect from cold stress nearing parturition.",
+        "reason_ta": "பிரசவத்திற்கு நெருக்கமான காலத்தில் குளிர் அழுத்தத்திலிருந்து பாதுகாக்க."
+      },
+      {
+        "animal": "cattle",
+        "animal_ta": "மாடுகள்",
+        "priority": "medium",
+        "category": "management",
+        "action": "Provide adequate bedding in young calf sheds.",
+        "action_ta": "கன்றுக்குட்டி கொட்டகைகளில் போதுமான விரிப்புகளை வழங்கவும்.",
+        "reason": "Prevent cold stress detrimental to young stock.",
+        "reason_ta": "கன்றுக்குட்டிகளுக்கு தீங்கு விளைவிக்கும் குளிர் அழுத்தத்தைத் தடுக்க."
+      },
+      {
+        "animal": "rabbit",
+        "animal_ta": "முயல்கள்",
+        "priority": "low",
+        "category": "management",
+        "action": "Follow necessary reproductive management for mating.",
+        "action_ta": "முயல் இனப்பெருக்கத்திற்கு தேவையான மேலாண்மை முறைகளை பின்பற்றவும்.",
+        "reason": "Conducive environment leads to more bunnies.",
+        "reason_ta": "சாதகமான சூழலால் அதிக குட்டிகள் பிறக்கும் வாய்ப்பு உள்ளது."
+      },
+      {
+        "animal": "pig",
+        "animal_ta": "பன்றிகள்",
+        "priority": "medium",
+        "category": "management",
+        "action": "Protect newly born piglets from cold drafts.",
+        "action_ta": "புதிதாக பிறந்த பன்றி குட்டிகளை குளிர் காற்றிலிருந்து பாதுகாக்கவும்.",
+        "reason": "Cold weather risk to newborns.",
+        "reason_ta": "புதிதாக பிறந்த குட்டிகளுக்கு குளிர் கால பாதிப்பு."
+      }
+    ],
+    "crop_advisories": [
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray carbosulfan 400 ml/ac or cartap hydrochloride 600 g/ac in morning or evening.",
+        "action_ta": "காலை அல்லது மாலை நேரங்களில் கார்போசல்ஃபான் 400 மி.லி/ஏக்கர் அல்லது கார்டாப் ஹைட்ரோகுளோரைடு 600 கிராம்/ஏக்கர் தெளிக்கவும்.",
+        "reason": "Leaf folder and stem borer infestation.",
+        "reason_ta": "இலை சுருட்டுப் புழு மற்றும் தண்டு துளைப் புழு தாக்குதல்."
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Monitor field and spray Chlorantraniliprole 18.5% 150 ml/ha if symptoms appear.",
+        "action_ta": "வயலை கண்காணித்து அறிகுறிகள் தென்பட்டால் குளோரான்ட்ரானிலிப்ரோல் 18.5% 150 மி.லி/ஹெக்டேர் தெளிக்கவும்.",
+        "reason": "Forecasted weather may cause stem borer and leaf folder infestation.",
+        "reason_ta": "வானிலை முன்னறிவிப்பின்படி தண்டு துளைப் புழு மற்றும் இலை சுருட்டுப் புழு தாக்குதல் ஏற்பட வாய்ப்புள்ளது."
+      },
+      {
+        "crop": "Groundnut",
+        "crop_ta": "நிலக்கடலை",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Install 5 pheromone traps/ac and spray flubendiamide 20 WG 120g/ac or Quinalphos 20 AF 500ml/ac.",
+        "action_ta": "ஏக்கருக்கு 5 பெரோமோன் பொறிகளை வைக்கவும் மற்றும் ஃபுபென்டியமைடு 20 WG 120 கிராம்/ஏக்கர் அல்லது குயினால்பாஸ் 20 AF 500 மி.லி/ஏக்கர் தெளிக்கவும்.",
+        "reason": "Chances of tobacco caterpillar due to prevailing weather.",
+        "reason_ta": "தற்போதைய வானிலையால் புகையிலை and புழு தாக்குதல் ஏற்பட வாய்ப்புள்ளது."
+      },
+      {
+        "crop": "Blackgram",
+        "crop_ta": "உளுந்து",
+        "stage": "sowing",
+        "priority": "medium",
+        "category": "planting",
+        "action": "Treat seeds with Trichoderma viride @ 4g/kg or Pseudomonas fluorescens @ 10 g/kg.",
+        "action_ta": "விதைப்பதற்கு முன் டிரைக்கோடெர்மா விரிடே 4 கிராம்/கிலோ அல்லது சூடோமோனாஸ் ஃப்ளோரசன்ஸ் 10 கிராம்/கிலோ கொண்டு விதை நேர்த்தி செய்யவும்.",
+        "reason": "Seed treatment before sowing.",
+        "reason_ta": "விதைப்புக்கு முன் விதை நேர்த்தி செய்தல்."
+      },
+      {
+        "crop": "Brinjal",
+        "crop_ta": "கத்தரி",
+        "stage": "flowering",
+        "priority": "medium",
+        "category": "general",
+        "action": "Apply 1.5% foliar spray of PPFM.",
+        "action_ta": "பூக்கும் பருவத்தில் 1.5% PPFM இலைவழித் தெளிப்பு செய்யவும்.",
+        "reason": "Prevent premature flower fall and increase fruit quality.",
+        "reason_ta": "பூக்கள் உதிர்வதைத் தடுக்கவும், பழங்களின் எண்ணிக்கை மற்றும் தரத்தை அதிகரிக்கவும்."
+      },
+      {
+        "crop": "Banana",
+        "crop_ta": "வாழை",
+        "stage": null,
+        "priority": "high",
+        "category": "disease",
+        "action": "Spray carbendazim 1.0 g/l or propiconazole 1.0 ml/l or mancozeb 2.5 g/l with sticking agent every 10-15 days.",
+        "action_ta": "கார்பென்டாசிம் 1.0 கிராம்/லி அல்லது ப்ரோபிகோனசோல் 1.0 மி.லி/லி அல்லது மேன்கோசெப் 2.5 கிராம்/லி மற்றும் ஒட்டும் agent 1.0 மி.லி/லி ஆகியவற்றை 10-15 நாட்களுக்கு ஒருமுறை தெளிக்கவும்.",
+        "reason": "Favorable weather for sigatoka leaf spot infection.",
+        "reason_ta": "சிகடோகா இலைப்புள்ளி நோய் தாக்குதலுக்கு சாதகமான வானிலை."
+      },
+      {
+        "crop": "Banana",
+        "crop_ta": "வாழை",
+        "stage": "planting",
+        "priority": "high",
+        "category": "disease",
+        "action": "Apply Bacillus subtilis 1.0 kg/ha + Paecilomyceslilacinus 1.0 kg/ha at 2, 4 and 6th months of planting.",
+        "action_ta": "நடிய 2, 4 மற்றும் 6-வது மாதங்களில் பேசிலஸ் சப்டிலிஸ் 1.0 கிலோ/ஹெக்டேர் + பேசிலோமைசஸ் லிலாசினஸ் 1.0 கிலோ/ஹெக்டேர் பயன்படுத்தவும்.",
+        "reason": "Favorable weather for panama wilt and nematode infection.",
+        "reason_ta": "பனாமா வாடல் நோய் மற்றும் நூற்புழு தாக்குதலுக்கு சாதகமான வானிலை."
+      }
+    ]
+  },
+  "error": null
+}

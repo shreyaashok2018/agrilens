@@ -130,7 +130,10 @@ _TOPIC_ALIASES: dict[str, str] = {
 
 
 def _expand_crop_terms(crop_name: str) -> list[str]:
-    key = crop_name.lower().strip()
+    # Profile crop keys use underscores ("pearl_millet") while the synonym
+    # table uses spaces ("pearl millet") — normalize or the lookup misses and
+    # the literal underscore string matches no market commodity.
+    key = crop_name.lower().strip().replace("_", " ")
     if key in _CROP_SYNONYMS:
         return _CROP_SYNONYMS[key]
     for k, variants in _CROP_SYNONYMS.items():
@@ -652,6 +655,180 @@ def _format_mandi_row(r: dict) -> dict:
     }
 
 
+# ── IMD official weather (warnings, rainfall vs normal, nowcast) ──────────────
+# Snapshot fetched by services/agromet_scraper/fetch_imd_weather.py running on
+# a dedicated VM with a static IP (agrilens-fetcher, see CONTEXT.md) — Cloud
+# Run has no static outbound IP and IMD's API is IP-registered, so the
+# voicebot never calls api.imd.gov.in directly, same pattern as mandi prices.
+
+IMD_SNAPSHOT_BLOB = "processed/imd/vellore_latest.json"
+IMD_SNAPSHOT_MAX_AGE_H = 9   # fetcher runs every 3h; 9h gives it 2 missed runs of slack
+
+_imd_snapshot: dict = {}
+_imd_snapshot_ts: float = 0.0
+
+# districtwarning's own color scale — NOT the same direction as nowcast's
+# (see _IMD_NOWCAST_COLOR below). Mixing these two up gets severity exactly
+# backwards, so keep them as two separate dicts, never share one conversion.
+_IMD_WARNING_COLOR: dict[int, str] = {1: "Red", 2: "Orange", 3: "Yellow", 4: "Green"}
+_IMD_NOWCAST_COLOR: dict[int, str] = {1: "Green", 2: "Yellow", 3: "Orange", 4: "Red"}
+
+_IMD_WARNING_CODES: dict[int, str] = {
+    1: "No Warning", 2: "Heavy Rain", 3: "Heavy Snow",
+    4: "Thunderstorm & Lightning, Squall", 5: "Hailstorm", 6: "Dust Storm",
+    7: "Dust Raising Winds", 8: "Strong Surface Winds", 9: "Heat Wave",
+    10: "Hot Day", 11: "Warm Night", 12: "Cold Wave", 13: "Cold Day",
+    14: "Ground Frost", 15: "Fog", 16: "Very Heavy Rain", 17: "Extremely Heavy Rain",
+}
+
+_IMD_NOWCAST_CAT_DESC: dict[int, str] = {
+    1: "No significant weather", 2: "Light rain", 3: "Light snow",
+    4: "Light thunderstorms", 5: "Slight dust storm",
+    6: "Low chance of lightning", 7: "Moderate rain", 8: "Moderate snow",
+    9: "Moderate thunderstorms", 10: "Moderate dust storm",
+    11: "Moderate chance of lightning", 12: "Heavy rain", 13: "Heavy snow",
+    14: "Severe thunderstorms", 15: "Very severe thunderstorms",
+    31: "Thunderstorms with hail", 32: "Severe dust storm",
+    33: "High chance of lightning",
+}
+
+_IMD_RAINFALL_CATEGORY: dict[str, str] = {
+    "LE": "Large Excess", "E": "Excess", "N": "Normal", "D": "Deficient",
+    "LD": "Large Deficient", "NR": "No Rain", "ND": "No Data",
+}
+
+
+def _load_imd_snapshot() -> dict:
+    """IMD snapshot from GCS, 30-min in-memory cache. Returns {} when missing
+    or older than IMD_SNAPSHOT_MAX_AGE_H — callers treat that the same as
+    "not available", same convention as _load_mandi_snapshot."""
+    global _imd_snapshot, _imd_snapshot_ts
+    now = time.monotonic()
+    if _imd_snapshot and (now - _imd_snapshot_ts) < 1800:
+        return _imd_snapshot
+    try:
+        client = storage.Client()
+        blob = client.bucket(GCS_BUCKET).blob(IMD_SNAPSHOT_BLOB)
+        if not blob.exists():
+            return {}
+        data = json.loads(blob.download_as_text())
+        fetched = datetime.fromisoformat(data.get("fetched_at", "1970-01-01T00:00:00+00:00"))
+        age_h = (datetime.now(timezone.utc) - fetched).total_seconds() / 3600
+        if age_h > IMD_SNAPSHOT_MAX_AGE_H:
+            log.warning("IMD snapshot is %.1fh old — treating as stale", age_h)
+            return {}
+        _imd_snapshot    = data
+        _imd_snapshot_ts = now
+        return data
+    except Exception as exc:
+        log.error("IMD snapshot load failed: %s", exc)
+        return {}
+
+
+def _parse_imd_warning(w: dict) -> dict:
+    """Raw districtwarning fields → a farmer-friendly 5-day list.
+    Code 1 ("No Warning") is dropped from the hazard list — an empty
+    `hazards` list already means nothing active that day."""
+    days = []
+    for i in range(1, 6):
+        raw_codes = (w.get(f"Day_{i}") or "").split(",")
+        codes = []
+        for c in raw_codes:
+            c = c.strip()
+            if c.isdigit():
+                codes.append(int(c))
+        hazards = [_IMD_WARNING_CODES.get(c, f"warning code {c}") for c in codes if c != 1]
+        color_n = int(w.get(f"Day{i}_Color") or 4)
+        days.append({
+            "day_offset": i - 1,   # 0 = today/day of issue
+            "hazards":    hazards,
+            "severity":   _IMD_WARNING_COLOR.get(color_n, "Unknown"),
+        })
+    return {"district": w.get("District"), "days": days, "issued_at": w.get("updated_at")}
+
+
+def _parse_imd_rainfall(r: dict) -> dict:
+    """Raw districtrainfall fields → actual/normal/departure/category per period."""
+    def period(prefix: str, actual_key: str) -> dict:
+        return {
+            "actual_mm":     r.get(actual_key),
+            "normal_mm":     r.get(f"{prefix} Normal"),
+            "departure_pct": r.get(f"{prefix} Departure Per"),
+            "category":      _IMD_RAINFALL_CATEGORY.get(
+                r.get(f"{prefix} Category", ""), r.get(f"{prefix} Category", "")),
+        }
+    return {
+        "district":       r.get("District"),
+        "daily":          period("Daily",   "Daily Actual"),
+        "weekly":         period("Weekly",  "Weekly Actual"),
+        "monthly":        period("Monthly", "Monthly Acutual"),  # sic — IMD's own field name
+        "season_to_date": {
+            "actual_mm":     r.get("Cumulative Actual"),
+            "normal_mm":     r.get("Cumulative Normal"),
+            # sic — IMD's own field name misspells "Departure"
+            "departure_pct": r.get("Cumulative Departue Per"),
+            "category":      _IMD_RAINFALL_CATEGORY.get(
+                r.get("Cumulative Category", ""), r.get("Cumulative Category", "")),
+            "since":         r.get("Cumulative Date"),
+        },
+    }
+
+
+def _parse_imd_nowcast(n: dict) -> dict:
+    """Raw districtnowcast fields → active conditions for the next ~3 hours.
+    Each catN field holds either "0" (inactive) or its own code number
+    (active) — not a plain boolean, per IMD's docs."""
+    active = []
+    for i in list(range(1, 16)) + [17, 18, 19]:
+        raw = n.get(f"cat{i}", "0")
+        if raw and raw != "0":
+            try:
+                code = int(raw)
+            except ValueError:
+                continue
+            if code != 1:   # 1 = "No significant weather" — not worth listing
+                active.append(_IMD_NOWCAST_CAT_DESC.get(code, f"category {code}"))
+    other = (n.get("cat16") or "").strip()
+    if other:
+        active.append(other)
+    try:
+        color_n = int(n.get("color") or 1)
+    except ValueError:
+        color_n = 1
+    return {
+        "district":          n.get("State_District") or n.get("District"),
+        "active_conditions": active,
+        "message":           n.get("message") or "",
+        "severity":          _IMD_NOWCAST_COLOR.get(color_n, "Unknown"),
+        "valid_from_hhmm":   n.get("toi"),
+        "valid_until_hhmm":  n.get("vupto"),
+    }
+
+
+def get_weather_warning() -> dict:
+    """
+    Official IMD (India Meteorological Department) data for Vellore: 5-day
+    district warnings (thunderstorm, heavy rain, heat wave, etc.), rainfall
+    vs the seasonal normal (daily/weekly/monthly/season-to-date), and a
+    short-term (~3h) nowcast. This is IMD's own classification — do not
+    invent or guess a warning that isn't in this data.
+    """
+    snap = _load_imd_snapshot()
+    if not snap:
+        return {"error": "IMD weather data not available right now."}
+    result: dict = {
+        "source":     "IMD (India Meteorological Department)",
+        "fetched_at": snap.get("fetched_at"),
+    }
+    if snap.get("warning"):
+        result["warning"] = _parse_imd_warning(snap["warning"])
+    if snap.get("rainfall"):
+        result["rainfall"] = _parse_imd_rainfall(snap["rainfall"])
+    if snap.get("nowcast"):
+        result["nowcast"] = _parse_imd_nowcast(snap["nowcast"])
+    return result
+
+
 def get_market_price(commodity: str) -> dict:
     """
     Today's mandi (APMC / Uzhavar Sandhai) prices from the official Agmarknet
@@ -762,16 +939,19 @@ def get_market_price(commodity: str) -> dict:
 def get_advisory_bundle(crops: list[str] | None = None) -> dict:
     """
     Everything the app's Advisories tab needs in one call:
-    live weather, today's mandi prices for the farmer's crops, the latest
-    parsed bulletin, and verified contact numbers.
+    live weather, official IMD warnings, today's mandi prices for the
+    farmer's crops, the latest parsed bulletin, and verified contact numbers.
     All fields may be partially empty — the app renders what's available.
     """
     advisory = _fetch_advisory_raw()
     generic  = _load_generic_advice()
 
     # Today's price for each of the farmer's crops (top listing only).
+    # Cap high enough to cover every crop a farmer can realistically select —
+    # a low cap silently drops newly ADDED crops (they append past the cut),
+    # while removals still visibly disappear, which looks like a sync bug.
     market_prices: list[dict] = []
-    for crop in (crops or [])[:5]:
+    for crop in (crops or [])[:12]:
         name = crop[len("custom:"):] if crop.startswith("custom:") else crop
         result = get_market_price(name)
         if result.get("prices"):
@@ -781,8 +961,14 @@ def get_advisory_bundle(crops: list[str] | None = None) -> dict:
                 "top":   result["prices"][0],
             })
 
+    # Always included (even when empty/unavailable) — unlike the chat
+    # assistant's prefetch below, the Advisories tab is a place where "no
+    # active warnings today" is itself worth showing, not just omitting.
+    weather_warning = get_weather_warning()
+
     return {
         "weather": _fetch_weather_from_api(),
+        "weather_warning": weather_warning if "error" not in weather_warning else None,
         "market_prices": market_prices,
         "bulletin": {
             "bulletin_date":        advisory.get("bulletin_date"),
@@ -833,6 +1019,45 @@ def build_prefetch_context(crops: list[str], livestock: list[str]) -> str:
                 lines.append(f"    • {n}")
     except Exception as exc:
         log.warning("Weather prefetch failed: %s", exc)
+
+    # IMD official warnings/rainfall/nowcast — only worth a prompt line when
+    # there's actually something to say (an active hazard, a notable
+    # rainfall departure, or live nowcast conditions). Silent otherwise, to
+    # avoid bloating every single turn with "no warning" noise.
+    try:
+        imd = get_weather_warning()
+        if "error" not in imd:
+            imd_lines = []
+            warning = imd.get("warning") or {}
+            active_days = [d for d in warning.get("days", []) if d.get("hazards")]
+            if active_days:
+                imd_lines.append("  Official IMD warning (next 5 days):")
+                for d in active_days:
+                    imd_lines.append(
+                        f"    Day {d['day_offset'] + 1} ({d['severity']}): "
+                        f"{', '.join(d['hazards'])}"
+                    )
+            rainfall = imd.get("rainfall") or {}
+            daily_cat = (rainfall.get("daily") or {}).get("category", "")
+            season_cat = (rainfall.get("season_to_date") or {}).get("category", "")
+            if daily_cat not in ("", "Normal", "No Data") or season_cat not in ("", "Normal", "No Data"):
+                imd_lines.append(
+                    f"  Rainfall vs normal: today {daily_cat or 'n/a'}, "
+                    f"season-to-date {season_cat or 'n/a'}"
+                )
+            nowcast = imd.get("nowcast") or {}
+            if nowcast.get("active_conditions"):
+                imd_lines.append(
+                    f"  Nowcast (next few hours, {nowcast.get('severity')}): "
+                    f"{', '.join(nowcast['active_conditions'])}"
+                    + (f" — {nowcast['message']}" if nowcast.get("message") else "")
+                )
+            if imd_lines:
+                lines.append("\nWEATHER WARNINGS (official IMD data — mention proactively, "
+                             "it's safety-relevant):")
+                lines.extend(imd_lines)
+    except Exception as exc:
+        log.warning("IMD warning prefetch failed: %s", exc)
 
     # Crop advisories
     if crops:

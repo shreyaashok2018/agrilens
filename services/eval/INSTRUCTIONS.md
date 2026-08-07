@@ -226,12 +226,17 @@ from the response instead of only wall-clock time.
 
 ## App & UI metrics (our own, not Google Analytics)
 
-Firebase's Analytics dashboards show 0 because we deliberately do NOT use the
-Google Analytics SDK — it collects device identifiers our DPDPA consent
-doesn't cover. Instead the app sends its own **rigid, PII-free events**
-(name + numbers only, batched every 30s) to `/app_events`, which lands them
-in the same `metrics/{env}/` log — same demo/prod separation, same analysis
-commands (`kind == "app"`).
+UI events flow to **two sinks from one call site** (`app_events.dart`):
+
+1. **Our research pipeline** — rigid, PII-free events (name + numbers only,
+   batched every 30s) to `/app_events` → the same `metrics/{env}/` log.
+   Source of truth for the paper: joinable with server records, demo/prod
+   separated, raw and exportable (`kind == "app"`).
+2. **Firebase Analytics** (consent form v3 covers it) — the same events with
+   an `al_` prefix (e.g. `al_voice_turn`), plus screen views and an
+   `app_language` user property. Use the Firebase console for visual DAU /
+   retention / funnel dashboards; use **DebugView** for live per-device
+   event streams during moderated evaluation sessions.
 
 | Event | Fields | What it answers |
 |---|---|---|

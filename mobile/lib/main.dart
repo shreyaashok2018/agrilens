@@ -105,7 +105,7 @@ class AgriLensApp extends StatelessWidget {
 // ── Auth + profile gate ───────────────────────────────────────────────────────
 
 /// Routing logic:
-///   not logged in        → AuthScreen (phone OTP)
+///   not logged in        → AuthScreen (username/password)
 ///   logged in, loading   → splash spinner
 ///   profile incomplete   → OnboardingScreen
 ///   profile complete     → NavShell (chat + profile tabs)

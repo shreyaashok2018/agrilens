@@ -173,17 +173,38 @@ def field_accuracy(parsed: dict, gold: dict, required_fields: set[str]) -> float
     return sum(scores) / len(scores) if scores else 1.0
 
 
+def _gold_action(advisory: dict) -> str:
+    """
+    Extract action text from a gold advisory, trying field names in order of
+    preference.  Gold JSONs use action_simple (plain-language) or action_gov
+    (verbatim govt text); the LLM is asked to output a simplified `action`.
+    We compare against action_simple as the closest semantic match.
+    """
+    return (
+        advisory.get("action_simple")
+        or advisory.get("action_gov")
+        or advisory.get("action")
+        or ""
+    )
+
+
 def action_jaccard(parsed: dict, gold: dict) -> float:
     """
     Token-overlap Jaccard similarity between parsed and gold action fields,
     macro-averaged across all matched crop advisories.
 
     Jaccard(A, B) = |A ∩ B| / |A ∪ B|
+
+    Gold field lookup: action_simple → action_gov → action (in that order),
+    because gold JSONs store the simplified plain-language version as
+    action_simple rather than action.
     """
     gold_actions: dict[str, str] = {}
     for a in gold.get("crop_advisories", []):
-        if isinstance(a, dict) and a.get("crop") and a.get("action"):
-            gold_actions[_normalise(a["crop"])] = a["action"]
+        if isinstance(a, dict) and a.get("crop"):
+            text = _gold_action(a)
+            if text:
+                gold_actions[_normalise(a["crop"])] = text
 
     scores: list[float] = []
     for a in parsed.get("crop_advisories", []):
@@ -326,8 +347,10 @@ def action_similarity_discrete(parsed: dict, gold: dict) -> float:
     """
     gold_actions: dict[str, str] = {}
     for a in gold.get("crop_advisories", []):
-        if isinstance(a, dict) and a.get("crop") and a.get("action"):
-            gold_actions[_normalise(a["crop"])] = a["action"]
+        if isinstance(a, dict) and a.get("crop"):
+            text = _gold_action(a)
+            if text:
+                gold_actions[_normalise(a["crop"])] = text
 
     scores: list[float] = []
     for a in parsed.get("crop_advisories", []):
@@ -367,6 +390,27 @@ TAMIL TRANSLATION TO EVALUATE:
 {tamil_text}
 
 Return ONLY a JSON object: {{"score": <1-5>, "reason": "<one sentence>"}}
+"""
+
+# Batched variant of the same rubric — scores every (english, tamil) pair for
+# a bulletin in ONE call instead of one call per pair. A single bulletin can
+# have 25-30 action/reason pairs, so this cuts Gemini calls (and cost) by the
+# same factor with an unchanged per-pair rubric. See tamil_quality_bulk().
+_TAMIL_QUALITY_BATCH_PROMPT = """\
+You are an expert evaluator of Tamil agricultural text quality.
+
+Score EACH numbered pair below using this rubric:
+  5: Perfect — Natural Tamil, culturally accurate, correct local farming terminology (Vellore dialect).
+  4: Good — Fully understandable, minor grammatical or formatting quirks only.
+  3: Acceptable — Meaning is clear, but phrasing feels robotic or too literal.
+  2: Poor — Contains critical translation errors that misrepresent the agricultural advice.
+  1: Unusable — Gibberish, left untranslated, or completely wrong.
+
+PAIRS:
+{pairs_block}
+
+Return ONLY a JSON array with one object per pair, in the same order:
+[{{"index": 0, "score": <1-5>, "reason": "<one sentence>"}}, ...]
 """
 
 
@@ -421,8 +465,17 @@ def tamil_quality_bulk(
     Compute mean Tamil translation quality score across all crop advisory
     action_ta / reason_ta fields in parsed output.
     Returns float 1–5 (NaN if no Tamil fields found).
+
+    Cost note: this used to call tamil_translation_quality_llm() once PER
+    (action, reason) pair — a bulletin with ~13 crop advisories meant ~26
+    separate Gemini calls just for this one metric. Now batches every pair
+    for the bulletin into ONE call (same rubric, same per-pair scoring),
+    cutting Gemini calls for this metric by ~25-30x per bulletin.
     """
-    scores: list[float] = []
+    if gemini_client is None:
+        return float("nan")
+
+    pairs: list[tuple[str, str]] = []
     for advisory in parsed.get("crop_advisories", []):
         if not isinstance(advisory, dict):
             continue
@@ -430,11 +483,51 @@ def tamil_quality_bulk(
             en = advisory.get(en_key, "")
             ta = advisory.get(ta_key, "")
             if en and ta:
-                result = tamil_translation_quality_llm(en, ta, gemini_client, model_id)
-                s = result["score"]
-                if s == s:  # not NaN
-                    scores.append(s)
-    return sum(scores) / len(scores) if scores else float("nan")
+                pairs.append((en, ta))
+
+    if not pairs:
+        return float("nan")
+
+    from google.genai import types
+
+    pairs_block = "\n\n".join(
+        f"[{i}]\nEnglish: {en[:500]}\nTamil: {ta[:500]}"
+        for i, (en, ta) in enumerate(pairs)
+    )
+    prompt = _TAMIL_QUALITY_BATCH_PROMPT.format(pairs_block=pairs_block)
+
+    try:
+        resp = gemini_client.models.generate_content(
+            model=model_id,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                temperature=0.0,
+                # ~40 tokens/pair of headroom (score + short reason) plus the
+                # fixed JSON scaffolding; comfortably covers the largest
+                # bulletins seen so far (~30 pairs) without truncating.
+                max_output_tokens=min(128 + 40 * len(pairs), 4096),
+                thinking_config=types.ThinkingConfig(thinking_budget=0),
+            ),
+        )
+        results = json.loads(resp.text)
+        scores = [
+            float(r["score"]) for r in results
+            if isinstance(r, dict) and "score" in r
+        ]
+        return sum(scores) / len(scores) if scores else float("nan")
+    except Exception as exc:  # noqa: BLE001
+        # Batched call failed (bad JSON, truncation, judge error) — fall back
+        # to the per-pair path so a single flaky batch doesn't zero out the
+        # whole bulletin's score. Rare in practice; costs what the old code
+        # always cost, only when this fallback actually triggers.
+        scores = []
+        for en, ta in pairs:
+            result = tamil_translation_quality_llm(en, ta, gemini_client, model_id)
+            s = result["score"]
+            if s == s:  # not NaN
+                scores.append(s)
+        return sum(scores) / len(scores) if scores else float("nan")
 
 
 # ── BLEU score (for translation quality without LLM judge) ───────────────────

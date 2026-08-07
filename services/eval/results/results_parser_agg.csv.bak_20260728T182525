@@ -1,0 +1,2 @@
+model,mean_json_valid,mean_schema_adherence,mean_crop_recall,mean_crop_precision,mean_field_accuracy,mean_action_jaccard,mean_action_similarity_02,mean_livestock_recall,mean_tamil_quality_score,mean_cost_usd,mean_latency_ms,n_bulletins,n_errors
+gemini-2.5-flash,0.9667,0.9667,0.9667,0.98,0.9063,0.0,0.0,0.0,4.4924,0.0089,15157.34,30,0

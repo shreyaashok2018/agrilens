@@ -1,0 +1,202 @@
+{
+  "parsed": {
+    "district": "Vellore",
+    "bulletin_no": "010/2026",
+    "bulletin_date": "2026-02-03",
+    "forecast_period": "04.02.2026-08.02.2026",
+    "livestock_advisories": [
+      {
+        "animal": "general",
+        "animal_ta": "பல்வேறு வகைகள்",
+        "priority": "medium",
+        "category": "hygiene",
+        "action": "Give medicated bath",
+        "action_ta": "மருந்து கலந்த குளியல் அளிக்க",
+        "reason": "Ectoparasite infestation",
+        "reason_ta": "வெளிப்புற ஒட்டுண்ணிகள்"
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பல்வேறு வகைகள்",
+        "priority": "low",
+        "category": "management",
+        "action": "Preserve surplus fodder",
+        "action_ta": "அதிகப்படியான தீவனத்தை பாதுகாக்க",
+        "reason": "Summer feeding",
+        "reason_ta": "கோடை உணவு"
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பல்வேறு வகைகள்",
+        "priority": "medium",
+        "category": "management",
+        "action": "Provide clean water",
+        "action_ta": "சுத்தமான நீர் வழங்க",
+        "reason": "Drinking water",
+        "reason_ta": "குடிநீர்"
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பல்வேறு வகைகள்",
+        "priority": "medium",
+        "category": "management",
+        "action": "Provide proper drainage",
+        "action_ta": "போதுமான அகழ்வு வசதி அளிக்க",
+        "reason": "Water stagnation",
+        "reason_ta": "நீர் நிறுத்தம்"
+      },
+      {
+        "animal": "rabbit",
+        "animal_ta": "முயல்",
+        "priority": "high",
+        "category": "disease",
+        "action": "Isolate scabies affected rabbits",
+        "action_ta": "ஸ்கேபிஸ் பாதிக்கப்பட்ட முயல்களை தனிமைப்படுத்த",
+        "reason": "Scabies infection",
+        "reason_ta": "ஸ்கேபிஸ் தொற்று"
+      },
+      {
+        "animal": "pig",
+        "animal_ta": "பன்றி",
+        "priority": "medium",
+        "category": "management",
+        "action": "Protect piglets from cold",
+        "action_ta": "பன்றி குட்டிகளை குளிரிலிருந்து பாதுகாக்க",
+        "reason": "Cold stress",
+        "reason_ta": "குளிர் அழுத்தம்"
+      },
+      {
+        "animal": "pig",
+        "animal_ta": "பன்றி",
+        "priority": "medium",
+        "category": "management",
+        "action": "Provide proper ventilation",
+        "action_ta": "போதுமான காற்றோட்டம் அளிக்க",
+        "reason": "Methane and ammonia",
+        "reason_ta": "மீத்தேன் மற்றும் அம்மோனியா"
+      },
+      {
+        "animal": "poultry",
+        "animal_ta": "கோழி",
+        "priority": "medium",
+        "category": "management",
+        "action": "Provide artificial heat",
+        "action_ta": "செயற்கை வெப்பம் அளிக்க",
+        "reason": "Cold stress",
+        "reason_ta": "குளிர் அழுத்தம்"
+      },
+      {
+        "animal": "poultry",
+        "animal_ta": "கோழி",
+        "priority": "low",
+        "category": "nutrition",
+        "action": "Add shell grit",
+        "action_ta": "ஓடு தூள் சேர்க்க",
+        "reason": "Egg production",
+        "reason_ta": "முட்டை உற்பத்தி"
+      }
+    ],
+    "crop_advisories": [
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray carbosulfan",
+        "action_ta": "கார்போசல்பான் தெளிக்க",
+        "reason": "Leaf folder infestation",
+        "reason_ta": "இலை மடிக்கணினி தொற்று"
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "disease",
+        "action": "Spray tricyclazole",
+        "action_ta": "டிரைசைக்ளாசோல் தெளிக்க",
+        "reason": "Blast infection",
+        "reason_ta": "பிளாஸ்ட் தொற்று"
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray Chlorantraniliprole",
+        "action_ta": "குளோரன்ட்ரானிலிப்ரோல் தெளிக்க",
+        "reason": "Stem borer infestation",
+        "reason_ta": "தண்டு பொறி தொற்று"
+      },
+      {
+        "crop": "Cotton",
+        "crop_ta": "பருத்தி",
+        "stage": null,
+        "priority": "medium",
+        "category": "disease",
+        "action": "Drench with carbendazim",
+        "action_ta": "கார்பெண்டாசிம் தெளிக்க",
+        "reason": "Root rot infection",
+        "reason_ta": "வேர் அழுகல் தொற்று"
+      },
+      {
+        "crop": "Cashew",
+        "crop_ta": "முந்திரி",
+        "stage": "flushing",
+        "priority": "medium",
+        "category": "pest",
+        "action": "Spray thiamethoxam",
+        "action_ta": "தயாமெத்தாக்சம் தெளிக்க",
+        "reason": "Tea mosquito bug",
+        "reason_ta": "தேநீர் கொசு பூச்சி"
+      },
+      {
+        "crop": "Cashew",
+        "crop_ta": "முந்திரி",
+        "stage": "flowering",
+        "priority": "medium",
+        "category": "pest",
+        "action": "Spray chlorpyriphos",
+        "action_ta": "குளோர்பைரிபோஸ் தெளிக்க",
+        "reason": "Tea mosquito bug",
+        "reason_ta": "தேநீர் கொசு பூச்சி"
+      },
+      {
+        "crop": "Cashew",
+        "crop_ta": "முந்திரி",
+        "stage": "fruit set",
+        "priority": "medium",
+        "category": "pest",
+        "action": "Spray profenophos",
+        "action_ta": "புரோஃபெனோபோஸ் தெளிக்க",
+        "reason": "Tea mosquito bug",
+        "reason_ta": "தேநீர் கொசு பூச்சி"
+      },
+      {
+        "crop": "Banana",
+        "crop_ta": "வாழை",
+        "stage": null,
+        "priority": "high",
+        "category": "disease",
+        "action": "Spray carbendazim",
+        "action_ta": "கார்பெண்டாசிம் தெளிக்க",
+        "reason": "Sigatoka leaf spot",
+        "reason_ta": "சிகடோகா இலை புள்ளி"
+      },
+      {
+        "crop": "Banana",
+        "crop_ta": "வாழை",
+        "stage": null,
+        "priority": "high",
+        "category": "disease",
+        "action": "Apply Bacillus subtilis",
+        "action_ta": "பசில்லஸ் சப்டிலிஸ் போட",
+        "reason": "Panama wilt",
+        "reason_ta": "பனாமா வில்ட்"
+      }
+    ]
+  },
+  "error": null
+}

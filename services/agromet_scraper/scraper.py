@@ -24,6 +24,8 @@ from datetime import datetime, timezone
 import requests
 from google.cloud import storage
 
+from tls_workaround import CA_BUNDLE_WITH_PINNED_ROOT
+
 # ── Config ────────────────────────────────────────────────────────────────────
 
 STATE    = "Tamil Nadu"
@@ -96,7 +98,9 @@ def fetch_bulletin() -> bytes | None:
     """Fetches the current Vellore agromet bulletin PDF from IMD."""
     log.info("Fetching: %s", BULLETIN_URL)
     try:
-        resp = requests.get(BULLETIN_URL, headers=HEADERS, timeout=REQUEST_TIMEOUT)
+        # verify= pins an extra trusted root — see tls_workaround.py docstring.
+        resp = requests.get(BULLETIN_URL, headers=HEADERS, timeout=REQUEST_TIMEOUT,
+                            verify=CA_BUNDLE_WITH_PINNED_ROOT)
         resp.raise_for_status()
 
         content_type = resp.headers.get("Content-Type", "")

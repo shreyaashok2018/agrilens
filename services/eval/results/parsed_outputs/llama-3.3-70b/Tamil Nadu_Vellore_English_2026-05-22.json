@@ -1,0 +1,193 @@
+{
+  "parsed": {
+    "district": "Vellore",
+    "bulletin_no": "041/2026",
+    "bulletin_date": "2026-05-22",
+    "forecast_period": "2026-05-23-2026-05-27",
+    "livestock_advisories": [
+      {
+        "animal": "general",
+        "animal_ta": "பொது",
+        "priority": "medium",
+        "category": "management",
+        "action": "Avoid grazing in hot parts",
+        "action_ta": "வெப்பமான பகுதிகளில் மேய்ச்சலைத் தவிர்க்கவும்",
+        "reason": "Heat stress",
+        "reason_ta": "வெப்ப அழுத்தம்"
+      },
+      {
+        "animal": "small_ruminants",
+        "animal_ta": "சிறிய மான்கள்",
+        "priority": "medium",
+        "category": "disease",
+        "action": "Deworm using anthelminthic",
+        "action_ta": "அந்தல்மின்டிக் பயன்படுத்தி குடல் புழுக்களை அகற்றுங்கள்",
+        "reason": "Worm infestation",
+        "reason_ta": "புழு தொற்று"
+      },
+      {
+        "animal": "cattle",
+        "animal_ta": "பசு",
+        "priority": "medium",
+        "category": "nutrition",
+        "action": "Increase feeding frequency",
+        "action_ta": "உணவு அளிக்கும் அதிர்வெண்ணை அதிகரிக்கவும்",
+        "reason": "Heat stress",
+        "reason_ta": "வெப்ப அழுத்தம்"
+      },
+      {
+        "animal": "cattle",
+        "animal_ta": "பசு",
+        "priority": "high",
+        "category": "heat_stress",
+        "action": "Provide cooling facility",
+        "action_ta": "குளிர்ச்சியான வசதியை வழங்குங்கள்",
+        "reason": "Summer sub fertility",
+        "reason_ta": "கோடைகால மலட்டுத்தன்மை"
+      },
+      {
+        "animal": "pig",
+        "animal_ta": "பன்றி",
+        "priority": "medium",
+        "category": "nutrition",
+        "action": "Feed fat-containing swill at evening",
+        "action_ta": "கொழுப்பு தடவிய சுவில்லை மாலையில் கொடுங்கள்",
+        "reason": "Heat load",
+        "reason_ta": "வெப்ப பரமான்"
+      },
+      {
+        "animal": "rabbit",
+        "animal_ta": "முயல்",
+        "priority": "medium",
+        "category": "management",
+        "action": "Cover roof with coconut leaves",
+        "action_ta": "கூரையை தேங்காய் இலைகளால் மூடுங்கள்",
+        "reason": "Heat stress",
+        "reason_ta": "வெப்ப அழுத்தம்"
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பொது",
+        "priority": "medium",
+        "category": "management",
+        "action": "Provide cool drinking water",
+        "action_ta": "குளிர்ச்சியான குடிநீரை வழங்குங்கள்",
+        "reason": "Summer",
+        "reason_ta": "கோடை"
+      }
+    ],
+    "crop_advisories": [
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray thiamethoxam",
+        "action_ta": "தியாமெத்தாக்சம் பிரசாரம் செய்யுங்கள்",
+        "reason": "Thrips infestation",
+        "reason_ta": "திரிப்ஸ் தொற்று"
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray carbosulfan",
+        "action_ta": "கார்போசல்ஃபான் பிரசாரம் செய்யுங்கள்",
+        "reason": "Leaf folder and stem borer",
+        "reason_ta": "இலை மடிப்பு மற்றும் தண்டு பொறி"
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": "harvesting",
+        "priority": "medium",
+        "category": "harvest",
+        "action": "Harvest matured crop",
+        "action_ta": "முதிர்ந்த பயிரை அறுவடை செய்யுங்கள்",
+        "reason": "Maturity",
+        "reason_ta": "முதிர்ச்சி"
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": "nursery",
+        "priority": "medium",
+        "category": "general",
+        "action": "Apply Azospirillum",
+        "action_ta": "அசோஸ்பிரில்லம் பயன்படுத்துங்கள்",
+        "reason": "Soil borne diseases",
+        "reason_ta": "மண்ணில் வாழும் நோய்கள்"
+      },
+      {
+        "crop": "Sugarcane",
+        "crop_ta": "கரும்பு",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray imidacloprid",
+        "action_ta": "இமிடாக்ளோப்ரிட் பிரசாரம் செய்யுங்கள்",
+        "reason": "Mealy bug and pokkahboeng",
+        "reason_ta": "மீலி பக் மற்றும் போக்காஹ்போங்"
+      },
+      {
+        "crop": "Sugarcane",
+        "crop_ta": "கரும்பு",
+        "stage": null,
+        "priority": "medium",
+        "category": "general",
+        "action": "Spray TNAU sugarcane Booster",
+        "action_ta": "டிஎன்ஏயு கரும்பு பூஸ்டர் பிரசாரம் செய்யுங்கள்",
+        "reason": "Growth promotion",
+        "reason_ta": "வளர்ச்சி ஊக்குவிப்பு"
+      },
+      {
+        "crop": "Coconut",
+        "crop_ta": "தென்னை",
+        "stage": null,
+        "priority": "medium",
+        "category": "pest",
+        "action": "Install yellow sticky traps",
+        "action_ta": "மஞ்சள் ஒட்டும் பொறிகளை நிறுவுங்கள்",
+        "reason": "Whitefly infestation",
+        "reason_ta": "வெள்ளைப்புழு தொற்று"
+      },
+      {
+        "crop": "Coconut",
+        "crop_ta": "தென்னை",
+        "stage": null,
+        "priority": "medium",
+        "category": "general",
+        "action": "Apply coconut husks",
+        "action_ta": "தேங்காய் ஓடுகளைப் பயன்படுத்துங்கள்",
+        "reason": "Soil moisture conservation",
+        "reason_ta": "மண் ஈரப்பதம் பாதுகாப்பு"
+      },
+      {
+        "crop": "Banana",
+        "crop_ta": "வாழை",
+        "stage": null,
+        "priority": "medium",
+        "category": "disease",
+        "action": "Apply Bacillus subtilis",
+        "action_ta": "பசில்லஸ் சப்டிலிஸ் பயன்படுத்துங்கள்",
+        "reason": "Wilt disease",
+        "reason_ta": "விட்டு நோய்"
+      },
+      {
+        "crop": "Banana",
+        "crop_ta": "வாழை",
+        "stage": null,
+        "priority": "medium",
+        "category": "general",
+        "action": "Spray micronutrients",
+        "action_ta": "மைக்ரோநியூட்ரியண்ட்களை பிரசாரம் செய்யுங்கள்",
+        "reason": "Micronutrient deficiency",
+        "reason_ta": "மைக்ரோநியூட்ரியண்ட் குறைபாடு"
+      }
+    ]
+  },
+  "error": null
+}

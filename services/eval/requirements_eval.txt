@@ -14,3 +14,6 @@ openai>=1.40.0
 
 # Already in voicebot — listed here for completeness in standalone eval env
 pydantic>=2.5.0
+
+# Env file loading
+python-dotenv>=1.0.0

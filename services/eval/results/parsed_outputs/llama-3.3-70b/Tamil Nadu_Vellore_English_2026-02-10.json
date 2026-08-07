@@ -1,0 +1,160 @@
+{
+  "parsed": {
+    "district": "Vellore",
+    "bulletin_no": "012/2026",
+    "bulletin_date": "2026-02-10",
+    "forecast_period": "2026-02-11-2026-02-15",
+    "livestock_advisories": [
+      {
+        "animal": "general",
+        "animal_ta": "பொது",
+        "priority": "medium",
+        "category": "management",
+        "action": "Avoid grazing in early morning",
+        "action_ta": "காலை நேரங்களில் மேய்ச்சலைத் தவிர்க்கவும்",
+        "reason": "Inclement weather",
+        "reason_ta": "கோளாறு வானிலை"
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பொது",
+        "priority": "medium",
+        "category": "nutrition",
+        "action": "Warm drinking water",
+        "action_ta": "சூடான குடிநீர்",
+        "reason": "Cold weather",
+        "reason_ta": "குளிர் வானிலை"
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பொது",
+        "priority": "medium",
+        "category": "nutrition",
+        "action": "Provide vitamins and minerals",
+        "action_ta": "வைட்டமின்கள் மற்றும் தாதுக்களை வழங்குங்கள்",
+        "reason": "Cold weather",
+        "reason_ta": "குளிர் வானிலை"
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பொது",
+        "priority": "medium",
+        "category": "management",
+        "action": "House pregnant animals separately",
+        "action_ta": "கருவுற்ற விலங்குகளை தனியாக வைக்கவும்",
+        "reason": "Cold stress",
+        "reason_ta": "குளிர் அழுத்தம்"
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பொது",
+        "priority": "medium",
+        "category": "management",
+        "action": "Bed calf shed adequately",
+        "action_ta": "கன்று கொட்டகையை போதுமான அளவு படுக்கை வைக்கவும்",
+        "reason": "Cold stress",
+        "reason_ta": "குளிர் அழுத்தம்"
+      },
+      {
+        "animal": "rabbit",
+        "animal_ta": "முயல்",
+        "priority": "low",
+        "category": "breeding",
+        "action": "Allow mating",
+        "action_ta": "இனப்பெருக்கத்தை அனுமதிக்கவும்",
+        "reason": "Conducive environment",
+        "reason_ta": "ஏற்ற சூழல்"
+      },
+      {
+        "animal": "pig",
+        "animal_ta": "பன்றி",
+        "priority": "medium",
+        "category": "management",
+        "action": "Protect piglets from cold drafts",
+        "action_ta": "பன்றிக்குட்டிகளை குளிர் காற்றிலிருந்து பாதுகாக்கவும்",
+        "reason": "Cold weather",
+        "reason_ta": "குளிர் வானிலை"
+      }
+    ],
+    "crop_advisories": [
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray carbosulfan or cartap hydrochloride",
+        "action_ta": "கார்போசல்பான் அல்லது கார்டாப் ஹைட்ரோகுளோரைடை தெளிக்கவும்",
+        "reason": "Leaf folder and stem borer infestation",
+        "reason_ta": "இலை மடிப்பு மற்றும் தண்டு பூச்சி தொற்று"
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray Chlorantraniliprole",
+        "action_ta": "குளோரன்ட்ரானிலிப்ரோலை தெளிக்கவும்",
+        "reason": "Stem borer and leaf folder infestation",
+        "reason_ta": "தண்டு பூச்சி மற்றும் இலை மடிப்பு தொற்று"
+      },
+      {
+        "crop": "Groundnut",
+        "crop_ta": "கடலை",
+        "stage": null,
+        "priority": "medium",
+        "category": "pest",
+        "action": "Install pheromone trap and spray flubendiamide or Quinalphos",
+        "action_ta": "பெரோமோன் பொறி நிறுவவும் மற்றும் புளுபெண்டியமைடு அல்லது குவினல்போஸை தெளிக்கவும்",
+        "reason": "Tobacco caterpillar infestation",
+        "reason_ta": "புகையிலை புழு தொற்று"
+      },
+      {
+        "crop": "Blackgram",
+        "crop_ta": "கடலைப்பயறு",
+        "stage": "sowing",
+        "priority": "medium",
+        "category": "disease",
+        "action": "Treat seeds with Trichoderma viride or Pseudomonas fluorescens",
+        "action_ta": "விதைகளை டிரைகோடெர்மா விரைடு அல்லது சூடோமோனாஸ் புளோரஸ்கன்ஸ் ஆகியவற்றுடன் சிகிச்சையளிக்கவும்",
+        "reason": "Disease prevention",
+        "reason_ta": "நோய் தடுப்பு"
+      },
+      {
+        "crop": "Brinjal",
+        "crop_ta": "கத்திரிக்காய்",
+        "stage": "flowering",
+        "priority": "low",
+        "category": "general",
+        "action": "Apply 1.5% foliar spray of PPFM",
+        "action_ta": "பிபிஎஃப்எம்மின் 1.5% இலை தெளிப்பைப் பயன்படுத்தவும்",
+        "reason": "Flower drop prevention",
+        "reason_ta": "பூ விழுத்தல் தடுப்பு"
+      },
+      {
+        "crop": "Banana",
+        "crop_ta": "வாழை",
+        "stage": null,
+        "priority": "high",
+        "category": "disease",
+        "action": "Spray carbendazim or propiconazole or mancozeb",
+        "action_ta": "கார்பெண்டாசிம் அல்லது புரோபிகோனசோல் அல்லது மான்கோசெப் ஐ தெளிக்கவும்",
+        "reason": "Sigatoka leaf spot infection",
+        "reason_ta": "சிகாடோகா இலை புள்ளி தொற்று"
+      },
+      {
+        "crop": "Banana",
+        "crop_ta": "வாழை",
+        "stage": null,
+        "priority": "high",
+        "category": "disease",
+        "action": "Apply Bacillus subtilis and Paecilomyceslilacinus",
+        "action_ta": "பசில்லஸ் சப்டிலிஸ் மற்றும் பேசிலோமைசஸ்லிலசினஸைப் பயன்படுத்தவும்",
+        "reason": "Panama wilt and nematode infection",
+        "reason_ta": "பனாமா வில்ட் மற்றும் நீமடோட் தொற்று"
+      }
+    ]
+  },
+  "error": null
+}

@@ -5,19 +5,20 @@ Centralises model IDs, API-provider routing, and cost-per-token figures so every
 eval script imports from one place.  Update prices here when models change.
 
 PROPRIETARY MODELS (require paid API keys):
-  Gemini 1.5 Flash:  $0.075 input / $0.30 output
-  Gemini 2.5 Flash:  $0.30  input / $2.50 output  (non-thinking)
-  Gemini 1.5 Pro:    $1.25  input / $5.00 output   (<128k ctx)
+  Gemini 3.6 Flash:  $0.10 input / $0.40 output  (latest stable, Jul 2026)
+  Gemini 2.5 Flash:  $0.30 input / $2.50 output  (non-thinking, confirmed working)
+  Gemini 3.5 Flash:  $0.10 input / $0.40 output  (replaces 2.5-pro; unavailable to new users)
   Claude Haiku 4.5:  $0.80  input / $4.00 output
   GPT-4o-mini:       $0.15  input / $0.60 output
 
 OPEN-SOURCE MODELS (via inference providers):
-  Llama 3.1 8B  → Groq  (FREE tier, ~750 tokens/sec)
-  Llama 3.1 70B → Groq  ($0.59 input / $0.79 output per 1M)
-  Gemma 2 9B    → Groq  (FREE tier)
-  Mistral 7B    → Together AI ($0.20 input / $0.20 output per 1M)
-  Qwen2.5 7B    → Together AI ($0.20 input / $0.20 output per 1M)
-    Note: Qwen2.5 has strong multilingual (incl. Tamil script) support
+  GPT-OSS 20B   → Groq  ($0.075 input / $0.30 output per 1M, 1000 t/s)
+    replaces: llama-3.1-8b-instant (6K TPM on free tier) + gemma2-9b-it (decommissioned)
+  Llama 3.3 70B → Groq  ($0.59 input / $0.79 output per 1M, 280 t/s)
+  Gemma 4 31B   → OpenRouter free (google/gemma-4-31b-it:free, 256K ctx, multilingual)
+    replaces: mistral-7b-instruct:free (404, endpoint removed)
+  Tencent Hy3   → OpenRouter free (tencent/hy3:free, 295B MoE, 256K ctx)
+    replaces: qwen-2-7b-instruct:free (404, endpoint removed)
 
 API KEY SETUP:
   GEMINI_API_KEY   → https://aistudio.google.com (free quota available)
@@ -67,11 +68,11 @@ class LLMConfig:
 
 MODELS: list[LLMConfig] = [
     LLMConfig(
-        name="gemini-1.5-flash",
-        model_id="gemini-1.5-flash",
+        name="gemini-3.6-flash",
+        model_id="gemini-3.6-flash",
         provider="google",
-        input_cost_per_1m=0.075,
-        output_cost_per_1m=0.30,
+        input_cost_per_1m=0.10,
+        output_cost_per_1m=0.40,
         gen_kwargs={"temperature": 0.1, "max_output_tokens": 65536},
     ),
     LLMConfig(
@@ -87,11 +88,11 @@ MODELS: list[LLMConfig] = [
         },
     ),
     LLMConfig(
-        name="gemini-1.5-pro",
-        model_id="gemini-1.5-pro",
+        name="gemini-3.5-flash",
+        model_id="gemini-3.5-flash",
         provider="google",
-        input_cost_per_1m=1.25,
-        output_cost_per_1m=5.00,
+        input_cost_per_1m=0.10,
+        output_cost_per_1m=0.40,
         gen_kwargs={"temperature": 0.1, "max_output_tokens": 65536},
     ),
     LLMConfig(
@@ -111,55 +112,40 @@ MODELS: list[LLMConfig] = [
         gen_kwargs={"temperature": 0.1, "max_tokens": 8192},
     ),
 
-    # ── Open-source models via Groq (OpenAI-compatible API) ───────────────────
-    # Groq provides extremely fast inference for open-weight models.
-    # Free tier: ~14,400 requests/day for 8B models; paid rates for 70B.
+    # ── Open-source models via Groq ───────────────────────────────────────────
+    # NOTE: Groq on_demand tier has very low TPM — gpt-oss-20b moved to
+    # OpenRouter free instead (80 TPM on Groq can't fit our prompts).
+    # llama-3.3-70b has TPD limit; if exhausted, wait for daily reset.
     LLMConfig(
-        name="llama-3.1-8b",
-        model_id="llama-3.1-8b-instant",
-        provider="groq",
-        input_cost_per_1m=0.05,    # free tier: effectively $0; paid: ~$0.05
-        output_cost_per_1m=0.08,
-        gen_kwargs={"temperature": 0.1, "max_tokens": 8192},
-    ),
-    LLMConfig(
-        name="llama-3.1-70b",
+        name="llama-3.3-70b",
         model_id="llama-3.3-70b-versatile",
         provider="groq",
         input_cost_per_1m=0.59,
         output_cost_per_1m=0.79,
         gen_kwargs={"temperature": 0.1, "max_tokens": 8192},
     ),
-    LLMConfig(
-        name="gemma-2-9b",
-        model_id="gemma2-9b-it",
-        provider="groq",
-        input_cost_per_1m=0.20,
-        output_cost_per_1m=0.20,
-        gen_kwargs={"temperature": 0.1, "max_tokens": 8192},
-    ),
 
     # ── Open-source models via OpenRouter (free tier, no deposit required) ───────
-    # OpenRouter routes to multiple inference providers. Free models use the
-    # ":free" suffix — rate limited but zero cost. Sign up at openrouter.ai.
-    # OPENROUTER_API_KEY → https://openrouter.ai/keys (free, no credit card)
+    # Free models use the ":free" suffix.
+    # tencent/hy3:free removed (no longer offered as free).
+    # mistral-7b-instruct:free and qwen-2-7b-instruct:free — 404 (endpoints removed).
     LLMConfig(
-        name="mistral-7b",
-        model_id="mistralai/mistral-7b-instruct:free",
+        name="gpt-oss-20b",
+        model_id="openai/gpt-oss-20b:free",
         provider="openrouter",
         input_cost_per_1m=0.0,
         output_cost_per_1m=0.0,
         gen_kwargs={"temperature": 0.1, "max_tokens": 8192},
+        # OpenAI's open-weight 21B MoE — also on OpenRouter free tier
     ),
     LLMConfig(
-        name="qwen2.5-7b",
-        model_id="qwen/qwen-2-7b-instruct:free",
+        name="gemma-4-31b",
+        model_id="google/gemma-4-31b-it:free",
         provider="openrouter",
         input_cost_per_1m=0.0,
         output_cost_per_1m=0.0,
         gen_kwargs={"temperature": 0.1, "max_tokens": 8192},
-        # Qwen2.5 has strong multilingual support including Tamil script —
-        # particularly interesting for the Tamil translation quality metric.
+        # Google Gemma 4 31B — 256K ctx, 140+ languages incl. Tamil
     ),
 ]
 
@@ -172,16 +158,15 @@ OPEN_SOURCE_MODELS  = [m for m in MODELS if m.provider in ("groq", "openrouter")
 
 # Short labels for tables / charts (order matches MODELS list)
 MODEL_SHORT_LABELS = {
-    "gemini-1.5-flash": "gm-1.5f",
+    "gemini-3.6-flash": "gm-3.6f",
     "gemini-2.5-flash": "gm-2.5f",
-    "gemini-1.5-pro":   "gm-1.5p",
+    "gemini-3.5-flash": "gm-3.5f",
     "claude-haiku-4-5": "cl-hk",
     "gpt-4o-mini":      "gpt-4m",
-    "llama-3.1-8b":     "ll-8b",
-    "llama-3.1-70b":    "ll-70b",
-    "gemma-2-9b":       "gmma-9b",
-    "mistral-7b":       "mst-7b",
-    "qwen2.5-7b":       "qw-7b",
+    "gpt-oss-20b":      "oss-20b",
+    "llama-3.3-70b":    "ll-70b",
+    "gemma-4-31b":      "gm4-31b",
+    "tencent-hy3":      "hy3",
 }
 
 

@@ -1,0 +1,224 @@
+{
+  "parsed": {
+    "district": "Vellore",
+    "bulletin_no": "025/2026",
+    "bulletin_date": "2026-03-27",
+    "forecast_period": "28.03.2026-01.04.2026",
+    "livestock_advisories": [
+      {
+        "animal": "general",
+        "animal_ta": "பொதுவான கால்நடைகள்",
+        "priority": "medium",
+        "category": "hygiene",
+        "action": "Give medicated baths and perform dipping on sunny days.",
+        "action_ta": "மருந்து கலந்த குளியல் மற்றும் டிப்பிங் முறையை வெயில் நாட்களில் மேற்கொள்ளவும்.",
+        "reason": "To avoid ectoparasite infestation.",
+        "reason_ta": "வெளிப் ஒட்டுண்ணித் தொற்றைத் தவிர்க்க."
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பொதுவான கால்நடைகள்",
+        "priority": "low",
+        "category": "nutrition",
+        "action": "Preserve surplus fodder as silage.",
+        "action_ta": "கூடுதல் தீவனங்களை சிலேஜ் ஆக சேமித்து வைக்கவும்.",
+        "reason": "For summer feeding.",
+        "reason_ta": "கோடை கால தீவனத் தேவையைப் பூர்த்தி செய்ய."
+      },
+      {
+        "animal": "cattle",
+        "animal_ta": "மாடுகள்",
+        "priority": "medium",
+        "category": "nutrition",
+        "action": "Supplement dairy cattle with mineral mixture.",
+        "action_ta": "பால் மாடுகளுக்கு தாது உப்பு கலவையை வழங்கவும்.",
+        "reason": "To enhance milk production.",
+        "reason_ta": "பால் உற்பத்தியை அதிகரிக்க."
+      },
+      {
+        "animal": "general",
+        "animal_ta": "பொதுவான கால்நடைகள்",
+        "priority": "high",
+        "category": "disease",
+        "action": "Immediately deworm grazing animals with jaw edema or pale eye mucosa.",
+        "action_ta": "தாடை வீக்கம் மற்றும் வெளிறிய கண் சவ்வு உள்ள மேய்ச்சல் விலங்குகளுக்கு உடனடியாகப் புழு நீக்கம் செய்யவும்.",
+        "reason": "Presence of parasitic symptoms.",
+        "reason_ta": "புழுத் தொற்று அறிகுறிகள் காணப்படுவதால்."
+      },
+      {
+        "animal": "small_ruminants",
+        "animal_ta": "ஆடுகள்",
+        "priority": "medium",
+        "category": "nutrition",
+        "action": "Provide leguminous fodder, energy-rich fodder, minerals, and vitamins (flushing) to ewes ready for mating.",
+        "action_ta": "மைக்கத்திற்குத் தயாராக உள்ள ஆடுகளுக்குப் புரதத் தீவனம், ஆற்றல் மிகுந்த தீவனம், தாதுக்கள் மற்றும் வைட்டமின்களை வழங்கவும்.",
+        "reason": "To prepare ewes for mating (flushing).",
+        "reason_ta": "மைக்கத்திற்குத் தயார் செய்ய (பிளஷிங்)."
+      },
+      {
+        "animal": "rabbit",
+        "animal_ta": "முயல்கள்",
+        "priority": "high",
+        "category": "disease",
+        "action": "Isolate and treat scabies affected rabbits; disinfect cages with flame gun.",
+        "action_ta": "சொறி நோய் பாதித்த முயல்களைத் தனிமைப்படுத்தி சிகிச்சை அளிக்கவும்; கூண்டுகளை ஃபிளேம் கன் மூலம் கிருமி நீக்கம் செய்யவும்.",
+        "reason": "Scabies outbreak.",
+        "reason_ta": "சொறி நோய் பாதிப்பு."
+      },
+      {
+        "animal": "pig",
+        "animal_ta": "பன்றிகள்",
+        "priority": "medium",
+        "category": "management",
+        "action": "Ensure proper ventilation in pig sties.",
+        "action_ta": "பன்றி கொட்டகைகளில் முறையான காற்றோட்ட வசதியை ஏற்படுத்தவும்.",
+        "reason": "To prevent methane and ammonia accumulation.",
+        "reason_ta": "மீத்தேன் மற்றும் அம்மோனியா வாயுக்கள் தேங்குவதைத் தடுக்க."
+      },
+      {
+        "animal": "poultry",
+        "animal_ta": "கோழிகள்",
+        "priority": "medium",
+        "category": "hygiene",
+        "action": "Provide wholesome, clean drinking water meeting standard quality.",
+        "action_ta": "கோழிகளுக்குத் தரமான மற்றும் தூய்மையான குடிநீரை வழங்கவும்.",
+        "reason": "To ensure health and hygiene.",
+        "reason_ta": "ஆரோக்கியம் மற்றும் சுகாதாரத்தை உறுதி செய்ய."
+      },
+      {
+        "animal": "cattle",
+        "animal_ta": "மாடுகள்",
+        "priority": "medium",
+        "category": "heat_stress",
+        "action": "Plant trees around livestock sheds.",
+        "action_ta": "கால்நடை கொட்டகைகளைச் சுற்றி மரங்களை நடவும்.",
+        "reason": "To enhance ventilation and prevent heat stress in dairy cattle.",
+        "reason_ta": "காற்றோட்டத்தை அதிகரிக்கவும், பால் மாடுகளுக்கு வெப்ப அழுத்தத்தைத் தடுக்கவும்."
+      }
+    ],
+    "crop_advisories": [
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "medium",
+        "category": "pest",
+        "action": "Spray chlorantraniliprole 18.5% SC @ 6mg per 10 litre of water.",
+        "action_ta": "இலை சுருட்டுப் புழுவைக் கட்டுப்படுத்த குளோரான்ட்ரானிலிப்ரோல் 18.5% SC @ 6மி.கி/10 லிட்டர் நீரில் கலந்து தெளிக்கவும்.",
+        "reason": "To control leaf folder.",
+        "reason_ta": "இலை சுருட்டுப் புழுவைக் கட்டுப்படுத்த."
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "low",
+        "category": "fertilizer",
+        "action": "Spray 1% PPFM and incorporate multiplied azolla in situ.",
+        "action_ta": "1% PPFM தெளித்து, பெருகிய அசோல்லாவை வயலிலேயே மண்ணில்க் கலந்து நைட்ரஜனை வழங்கவும்.",
+        "reason": "To release nitrogen for the crop.",
+        "reason_ta": "நைட்ரஜன் சத்தை வழங்க."
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray thiamethoxam 25% WG 100 g/ha or dimethoate 1.5ml/l.",
+        "action_ta": "திரிப்ஸ் தாக்குதலைக் கட்டுப்படுத்த தயாமெத்தாக்சம் 25% WG 100 கி/ஹெக்டேர் அல்லது டைமெத்தோயேட் 1.5மி.லி/லிட்டர் தெளிக்கவும்.",
+        "reason": "Prevailing weather increases thrips infestation risk.",
+        "reason_ta": "தற்போதைய வானிலை காரணமாகத் திரிப்ஸ் தாக்குதல் ஏற்பட வாய்ப்புள்ளது."
+      },
+      {
+        "crop": "Rice",
+        "crop_ta": "நெல்",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Spray carbosulfan 400 ml/ac or cartap hydrochloride 600 g/ac during morning or evening.",
+        "action_ta": "இலை சுருட்டு மற்றும் தண்டுப் புழுக்களைக் கட்டுப்படுத்த கார்போசல்ஃபான் 400 மி.லி/ஏக்கர் அல்லது கார்டாப் ஹைட்ரோகுளோரைடு 600 கி/ஏக்கர் தெளிக்கவும்.",
+        "reason": "Leaf folder and stem borer infestation found.",
+        "reason_ta": "இலை சுருட்டு மற்றும் தண்டுப் புழுத் தாக்குதல் காணப்படுவதால்."
+      },
+      {
+        "crop": "Groundnut",
+        "crop_ta": "நிலக்கடலை",
+        "stage": null,
+        "priority": "medium",
+        "category": "disease",
+        "action": "Spray Carbendazim 500 g/ha.",
+        "action_ta": "முன்கூட்டிய இலைப்புள்ளி நோயைக் கட்டுப்படுத்த கார்பெண்டazim 500 கி/ஹெக்டேர் தெளிக்கவும்.",
+        "reason": "Possibilities of early leaf spot infestation.",
+        "reason_ta": "முன்கூட்டிய இலைப்புள்ளி நோய் ஏற்பட வாய்ப்புள்ளது."
+      },
+      {
+        "crop": "Banana",
+        "crop_ta": "வாழை",
+        "stage": null,
+        "priority": "medium",
+        "category": "disease",
+        "action": "Apply Bacillus subtilis and Trichoderma viride @ 2.5 kg/ha or drench with Bacillus subtilis 5 ml/litre.",
+        "action_ta": "வாழை வாடல் நோயைக் கட்டுப்படுத்த பேசிலஸ் சப்டிலிஸ் மற்றும் டிரைக்கோடெர்மா விரிடே @ 2.5 கி.கி/ஹெக்டேர் பயன்படுத்தவும் அல்லது பேசிலஸ் சப்டிலிஸ் 5 மி.லி/லிட்டர் ஊற்றவும்.",
+        "reason": "To control wilt disease.",
+        "reason_ta": "வாடல் நோயைக் கட்டுப்படுத்த."
+      },
+      {
+        "crop": "Banana",
+        "crop_ta": "வாழை",
+        "stage": "vegetative",
+        "priority": "low",
+        "category": "fertilizer",
+        "action": "Spray micronutrients at 3, 5, and 7 months after planting.",
+        "action_ta": "நடவு செய்த 3, 5 மற்றும் 7 மாதங்களில் நுண்ணூட்டச் சத்துக்களைத் தெளிக்கவும்.",
+        "reason": "To overcome micronutrient deficiency and improve fruit quality.",
+        "reason_ta": "நுண்ணூட்டச் சத்துக் குறைபாட்டை நீக்கி பழத்தின் தரத்தை மேம்படுத்த."
+      },
+      {
+        "crop": "Coconut",
+        "crop_ta": "தென்னை",
+        "stage": null,
+        "priority": "medium",
+        "category": "irrigation",
+        "action": "Apply coconut husks, dried leaves, or coir pith as mulch in the basin.",
+        "action_ta": "மண்ணில் ஈரப்பதத்தைத் தக்கவைக்க தென்னை சிரட்டைகள், காய்ந்த இலைகள் அல்லது தேங்காய் நார் கழிவுகளைப் போர்த்து இடுங்கள்.",
+        "reason": "Soil moisture conservation during summer.",
+        "reason_ta": "கோடை காலத்தில் மண்ணின் ஈரப்பதத்தைப் பராமரிக்க."
+      },
+      {
+        "crop": "Coconut",
+        "crop_ta": "தென்னை",
+        "stage": null,
+        "priority": "medium",
+        "category": "irrigation",
+        "action": "Bury husks (100 Nos) or 25 kg coir pith/palm in circular trenches.",
+        "action_ta": "வறட்சியைத் தவிர்க்கவும், கொட்டைகள் உதிர்வதைத் தடுக்கவும் சிரட்டைகளை அல்லது தேங்காய் நார் கழிவுகளை வட்ட வடிவக் குழிகளில் புதைக்கவும்.",
+        "reason": "To overcome drought and button shedding.",
+        "reason_ta": "வறட்சியைத் தவிர்க்கவும், இளங்கொட்டைகள் உதிர்வதைத் தடுக்கவும்."
+      },
+      {
+        "crop": "Coconut",
+        "crop_ta": "தென்னை",
+        "stage": null,
+        "priority": "medium",
+        "category": "pest",
+        "action": "Install yellow sticky traps on palm trunks.",
+        "action_ta": "வெள்ளை ஈக்களைக் கட்டுப்படுத்த தென்னை மரத் தண்டுகளில் மஞ்சள் ஒட்டும் பொறிகளைப் பொருத்தவும்.",
+        "reason": "To trap adult whiteflies.",
+        "reason_ta": "முதிர்ந்த வெள்ளை ஈக்களைக் கட்டுப்படுத்த."
+      },
+      {
+        "crop": "Coconut",
+        "crop_ta": "தென்னை",
+        "stage": null,
+        "priority": "high",
+        "category": "pest",
+        "action": "Encourage parasitoids; in severe cases, spray neem oil 10 ml/lit or azadirachtin 2.0 ml/lit with sticking agent.",
+        "action_ta": "பாராசைட்டாய்டுகளை ஊக்குவிக்கவும்; பாதிப்பு அதிகமாக இருந்தால் வேப்ப எண்ணெய் 10 மி.லி/லிட்டர் அல்லது அசாடிராக்டின் 2.0 மி.லி/லிட்டர் தெளிக்கவும்.",
+        "reason": "Whitefly outbreak.",
+        "reason_ta": "வெள்ளை ஈத் தாக்குதல்."
+      }
+    ]
+  },
+  "error": null
+}

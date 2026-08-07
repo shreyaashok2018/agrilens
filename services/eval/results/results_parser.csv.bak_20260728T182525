@@ -1,0 +1,1 @@
+bulletin,model,json_valid,schema_adherence,crop_recall,crop_precision,field_accuracy,action_jaccard,action_similarity_02,livestock_recall,tamil_quality_score,hallucination_rate,hallucinated_count,total_advisories_judged,input_tokens,output_tokens,cost_usd,latency_ms,error

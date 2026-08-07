@@ -8,10 +8,23 @@ to specify encoding — Chrome sends WEBM_OPUS, Firefox sends OGG_OPUS.
 
 import logging
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 
 from google.cloud import speech
 
 log = logging.getLogger("voicebot.stt")
+
+
+@dataclass
+class SttResult:
+    """Full outcome of a dual-language recognition pass — used where the
+    caller wants more than just the winning transcript (e.g. research
+    metrics on how often farmers code-switch relative to their app-language
+    setting). winner_lang is "" when both passes failed."""
+    text:           str
+    winner_lang:    str
+    ta_confidence:  float
+    en_confidence:  float
 
 # Audio format magic bytes
 _WEBM_MAGIC = b'\x1a\x45\xdf\xa3'   # EBML header — WEBM/MKV
@@ -69,8 +82,8 @@ def _recognize(audio_bytes: bytes, encoding, rate: int,
         return "", 0.0
 
 
-def transcribe_audio(audio_bytes: bytes, sample_rate: int = None,
-                     language: str = "ta") -> str:
+def transcribe_audio_detailed(audio_bytes: bytes, sample_rate: int = None,
+                              language: str = "ta") -> SttResult:
     """
     Converts audio bytes to text, handling BOTH Tamil and English well
     regardless of the app's language setting.
@@ -82,7 +95,9 @@ def transcribe_audio(audio_bytes: bytes, sample_rate: int = None,
     one) and keep the higher-confidence transcript, with a small tie-break
     bonus for the farmer's app language.
 
-    Returns transcribed text or empty string on failure.
+    Returns an SttResult — text plus which pass won and both confidences,
+    so callers that care (research metrics) can see how often the
+    non-app-language pass won, i.e. how often farmers code-switch.
     """
     encoding, detected_rate = _detect_encoding(audio_bytes)
     rate = sample_rate or detected_rate
@@ -106,12 +121,22 @@ def transcribe_audio(audio_bytes: bytes, sample_rate: int = None,
         if score > best_score:
             best_tag, best_text, best_score = tag, text, score
 
+    ta_conf, en_conf = results["ta"][1], results["en"][1]
+
     if not best_text:
         log.warning("STT returned no results in either language")
-        return ""
+        return SttResult(text="", winner_lang="", ta_confidence=ta_conf, en_confidence=en_conf)
 
     log.info(
         "Transcribed [%s-primary won] ta=%.2f en=%.2f: %s",
-        best_tag, results["ta"][1], results["en"][1], best_text,
+        best_tag, ta_conf, en_conf, best_text,
     )
-    return best_text
+    return SttResult(text=best_text, winner_lang=best_tag,
+                      ta_confidence=ta_conf, en_confidence=en_conf)
+
+
+def transcribe_audio(audio_bytes: bytes, sample_rate: int = None,
+                     language: str = "ta") -> str:
+    """Back-compat wrapper — just the transcript text. Callers that want the
+    winner language / confidences should use transcribe_audio_detailed()."""
+    return transcribe_audio_detailed(audio_bytes, sample_rate, language).text
