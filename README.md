@@ -138,6 +138,9 @@ that's a bug; please open an issue.
 
 ## Team
 
-Shreya Ashok — IIT Madras (shreya@agrilens.org). Research conducted under
-TDU/IIT Madras ethics review; no real farmer data is collected until the
+Shreya Ashok — IIT Madras (shreya@agrilens.org)
+Shruthi Kathirvel - IIT Madras
+Dhruvadeepa Reddy - IIT Madras
+
+Research conducted under TDU/IIT Madras ethics review; no real farmer data is collected until the
 consent form is approved.
